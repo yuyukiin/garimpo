@@ -48,6 +48,8 @@ class Downloader:
         self._config = config
         self._robots = robots
         self._semaforo = asyncio.Semaphore(config.concorrencia)
+        # abrir imagem gasta CPU e memória: poucas por vez, mesmo com muitos downloads
+        self._validacoes = asyncio.Semaphore(max(1, config.concorrencia // 4))
         self._pasta = pasta_temporaria
         self._referer = {"Referer": referer} if referer else {}
 
@@ -138,7 +140,8 @@ class Downloader:
             return _falha(indice, alvo, Status.ERRO, f"HTTP {resposta.status}")
 
         validar_content_type(resposta.content_type)
-        info = await asyncio.to_thread(validar_imagem, resposta.conteudo)
+        async with self._validacoes:
+            info = await asyncio.to_thread(validar_imagem, resposta.conteudo)
 
         if not filtro.aceita_medidas(info.largura, info.altura, info.formato):
             motivo = filtro.motivo_reprovacao(info.largura, info.altura, info.formato)

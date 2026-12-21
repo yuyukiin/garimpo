@@ -22,7 +22,7 @@ O Garimpo trata isso como um pipeline de dados: extrai, normaliza, tira os repet
 
 | Tipo | De onde sai | Escolha de qualidade |
 |---|---|---|
-| Imagens | `img`, `srcset`, `picture`, lazy-load, CSS inline, `og:image`, ícones, link em volta da miniatura | todas as versões da página |
+| Imagens | `img`, `srcset`, `picture`, lazy-load, CSS inline, `og:image`, ícones, dados embutidos em `<script>`, link em volta da miniatura | todas as versões da página |
 | Vídeos | `video`, `source`, links, `og:video`, JSON-LD, playlists HLS (`.m3u8`) | sim, quando o site oferece mais de uma |
 | Áudios | `audio`, links, `og:audio`, JSON-LD | sim, quando há mais de uma fonte |
 | Documentos | links e conteúdo embutido: PDF, Word, Excel, PowerPoint, OpenDocument, EPUB, CSV, TXT, JSON | |
@@ -96,7 +96,7 @@ Nenhum teste usa a internet: há uma web falsa em memória e um servidor local p
 ## Decisões técnicas
 
 - **O núcleo não conhece as interfaces.** `nucleo/` e `rede/` não importam FastAPI nem Typer. A API e o terminal chamam os mesmos três casos de uso em `nucleo/servico.py`.
-- **Proteção contra SSRF em três momentos.** O IP do host precisa ser público antes de conectar, cada redirecionamento é validado de novo e o IP do socket é conferido depois. Vale para a página e para cada arquivo, inclusive cada segmento de vídeo.
+- **Proteção contra SSRF na conexão.** O host é resolvido uma vez, só passa se o IP for público, e o socket abre nesse mesmo IP. Cada redirecionamento é validado de novo. Vale para a página e para cada arquivo, inclusive cada segmento de vídeo.
 - **Arquivo grande não passa pela memória.** Vídeo, áudio e documento vão direto para o disco. Imagem fica em memória porque precisa ser decodificada.
 - **O conteúdo manda, não o `content-type`.** O Pillow abre cada imagem, o SVG passa por um parser XML sem rede nem entidades, e o resto é conferido pela assinatura nos primeiros bytes. Página de login salva como `.pdf` vira erro no manifest.
 - **HLS sem ffmpeg.** O Garimpo lê a playlist, mostra as qualidades e junta os segmentos num arquivo só.
@@ -106,7 +106,8 @@ Nenhum teste usa a internet: há uma web falsa em memória e um servidor local p
 
 ## Limitações
 
-- Lê o HTML que o servidor entrega e não executa JavaScript. Galerias montadas no navegador não aparecem.
+- Lê o HTML que o servidor entrega, inclusive os dados embutidos em `<script>`, mas não executa JavaScript. O que o site só busca depois de abrir não aparece.
+- Site que bloqueia robôs ou exige login responde com erro, e o Garimpo mostra qual foi.
 - Não baixa de YouTube, Vimeo, Spotify e outros players, nem vídeo protegido por criptografia ou transmissão ao vivo.
 - Vídeo HLS com o áudio num arquivo separado ainda não é suportado.
 - Dizer que duas imagens são a mesma é uma heurística baseada no nome, e pode errar.
@@ -116,9 +117,19 @@ Use em páginas suas ou que você tem autorização para copiar. O `robots.txt` 
 
 ## Colocar no ar
 
-O repositório traz um `render.yaml` para o plano gratuito do [Render](https://render.com) e um `Dockerfile`. Os dois ligam o modo público (`GARIMPO_PUBLICO=1`): `robots.txt` obrigatório, rede local proibida, limite de pedidos por IP e de downloads ao mesmo tempo. Todos os limites são campos de [`config.py`](src/garimpo/config.py) e aceitam variável de ambiente com o prefixo `GARIMPO_`.
+A página pública fica no GitHub Pages e chama o motor, que roda no plano gratuito do [Render](https://render.com). O servidor dorme depois de 15 minutos parado, e a primeira busca espera ele acordar. A galeria de exemplo não depende dele.
 
-`python exemplos/montar_demo.py saida` monta uma demonstração sem servidor, para o GitHub Pages, com a galeria de exemplo já varrida.
+1. **Motor:** [criar no Render](https://render.com/deploy?repo=https://github.com/yuyukiin/garimpo). O `render.yaml` sobe também o [Sentinela](https://github.com/yuyukiin/sentinela), que divide a mesma franquia. Há um `Dockerfile` para outras hospedagens.
+2. **Página:** o workflow `pagina` roda `python exemplos/montar_pagina.py pasta https://endereco-do-motor/` e publica a cada push na `main`.
+
+Um servidor aberto que busca o link de qualquer pessoa precisa de limites. O modo público (`GARIMPO_PUBLICO=1`) liga estes:
+
+- conecta só no IP que acabou de ser aprovado, o que barra rede interna, metadados de nuvem e troca de DNS no meio do caminho;
+- só portas 80 e 443, e `robots.txt` sempre respeitado;
+- pedidos por minuto por IP, buscas e downloads ao mesmo tempo, tamanho por arquivo e cota de bytes por dia;
+- CORS só para as origens em `GARIMPO_ORIGENS_PERMITIDAS`.
+
+Todos são campos de [`config.py`](src/garimpo/config.py) e aceitam variável de ambiente com o prefixo `GARIMPO_`.
 
 ## Próximos passos
 

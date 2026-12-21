@@ -1,11 +1,11 @@
-name: demo
+name: pagina
 
-# Publica a demonstração sem servidor no GitHub Pages.
+# Publica a interface no GitHub Pages. O motor fica no Render (render.yaml).
 # Ative uma vez em Settings > Pages > Source: GitHub Actions e rode por aqui ou com um push na main.
 on:
   push:
     branches: [main]
-    paths: ["exemplos/**", "src/**", ".github/workflows/demo-pages.yml"]
+    paths: ["exemplos/**", "src/**", ".github/workflows/pagina.yml"]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[dev]"
-      - run: python exemplos/montar_demo.py pagina
+      - run: python exemplos/montar_pagina.py pagina
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

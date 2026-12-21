@@ -28,6 +28,7 @@ class Origem(StrEnum):
     LINK = "link"
     EMBED = "embed"
     JSONLD = "jsonld"
+    SCRIPT = "script"
 
 
 class Status(StrEnum):

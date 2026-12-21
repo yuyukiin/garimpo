@@ -1,9 +1,9 @@
-"""Monta a demonstração que roda sem servidor (GitHub Pages).
+"""Monta a página pública (GitHub Pages), que usa o motor hospedado em outro endereço.
 
-    python exemplos/montar_demo.py saida/
+    python exemplos/montar_pagina.py saida/ https://garimpo-yuyukiin.onrender.com/
 
-A página é a mesma da versão completa. O que muda é a origem dos dados: a galeria de exemplo é varrida
-aqui, com o motor de verdade, e o resultado vai junto num JSON. O navegador só escolhe e empacota.
+A interface é a mesma do ``garimpo web``. A galeria de exemplo é varrida aqui, com o motor de verdade,
+e o resultado vai junto num JSON: ela funciona até com o servidor dormindo.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from garimpo.interfaces.api import PASTA_WEB, VarreduraSaida
 from garimpo.modelos import Alvo, Baixado
 from garimpo.nucleo import servico
 
-MARCA_DEMO = '<meta name="garimpo-modo" content="demo" />'
+API_PADRAO = "https://garimpo-yuyukiin.onrender.com/"
 
 
 @contextmanager
@@ -61,21 +61,23 @@ async def varrer_galeria(url: str) -> dict[str, object]:
     return {**VarreduraSaida.de(resultado).model_dump(mode="json"), "falhas": falhas}
 
 
-def montar(destino: Path) -> None:
+def montar(destino: Path, api: str) -> None:
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(PASTA_WEB, destino / "static", ignore=shutil.ignore_patterns("index.html"))
     pagina = (PASTA_WEB / "index.html").read_text(encoding="utf-8")
     (destino / "index.html").write_text(
-        pagina.replace("<title>", f"{MARCA_DEMO}\n  <title>", 1), encoding="utf-8"
+        pagina.replace("<title>", f'<meta name="garimpo-api" content="{api}" />\n  <title>', 1),
+        encoding="utf-8",
     )
     galeria = gerar(destino / "galeria")
     with servir(galeria) as url:
         dados = json.dumps(asyncio.run(varrer_galeria(url)), ensure_ascii=False)
-    # endereços relativos: a demonstração funciona em qualquer domínio e pasta
+    # endereços relativos: a galeria funciona em qualquer domínio e pasta
     (galeria / "varredura.json").write_text(dados.replace(url, "./"), encoding="utf-8")
-    print(f"demonstração montada em {destino}")
+    print(f"página montada em {destino}")
 
 
 if __name__ == "__main__":
-    montar(Path(sys.argv[1] if len(sys.argv) > 1 else "exemplos/pagina"))
+    pasta, api = [*sys.argv[1:], *("exemplos/pagina", API_PADRAO)[len(sys.argv) - 1 :]]
+    montar(Path(pasta), api)

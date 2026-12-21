@@ -1,7 +1,9 @@
-# Blueprint do Render (https://render.com/docs/blueprint-spec): New + > Blueprint > escolha este repositório.
+# Blueprint do Render (https://render.com/docs/blueprint-spec). Um clique cria os dois serviços:
+#   https://render.com/deploy?repo=https://github.com/yuyukiin/garimpo
+# Plano gratuito, sem cartão. As horas e a franquia de saída (5 GB por mês) são divididas entre eles.
 services:
   - type: web
-    name: garimpo
+    name: garimpo-yuyukiin
     runtime: python
     plan: free
     region: oregon
@@ -25,13 +27,33 @@ services:
       - key: GARIMPO_MAX_ITENS
         value: "100"
       - key: GARIMPO_MAX_BYTES_TOTAL
-        value: "104857600"
+        value: "83886080"
+      # 130 MB por dia cabem na franquia do mês: ninguém tira o serviço do ar sozinho
+      - key: GARIMPO_MAX_BYTES_POR_DIA
+        value: "136314880"
+      - key: GARIMPO_ORIGENS_PERMITIDAS
+        value: https://yuyukiin.github.io
       - key: GARIMPO_MAX_BYTES_IMAGEM
         value: "15728640"
       - key: GARIMPO_MAX_BYTES_MIDIA
-        value: "62914560"
+        value: "52428800"
       - key: GARIMPO_CONCORRENCIA
         value: "4"
       # Opcionais (adicione no painel do Render se precisar):
       #   GARIMPO_DOMINIOS_PERMITIDOS = yuyukiin.github.io,exemplo.com   (trava o servidor numa lista)
       #   GARIMPO_TOKEN = <segredo>   (quem manda o cabeçalho X-Garimpo-Token passa pelas restrições)
+
+  # https://github.com/yuyukiin/sentinela
+  - type: web
+    name: sentinela-yuyukiin
+    repo: https://github.com/yuyukiin/sentinela
+    branch: main
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /api/saude
+    envVars:
+      - key: SENTINELA_PUBLICO
+        value: "1"
+      - key: SENTINELA_ORIGENS
+        value: https://yuyukiin.github.io

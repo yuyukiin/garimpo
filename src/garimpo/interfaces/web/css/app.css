@@ -137,7 +137,7 @@ html:not(.sem-cena) .nome { color: transparent; user-select: none; overflow: hid
 
 .recado { min-height: 3.2em; margin-top: 6px; max-width: 33em; color: var(--texto); text-shadow: 0 0 8px #000, 0 0 2px #000; }
 .recado strong { display: block; color: var(--ouro); }
-.recado a { margin-left: .3em; }
+.elo { min-height: 40px; padding: 0 8px; border: 0; background: none; color: var(--ouro); text-decoration: underline; text-underline-offset: 4px; text-shadow: inherit; }
 
 body[data-fase="varrendo"] .hero-sub, body[data-fase="varrendo"] .opcoes { opacity: .35; transition: opacity .4s; }
 body[data-fase="mergulho"] .hero { opacity: 0; }

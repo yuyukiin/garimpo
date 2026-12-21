@@ -1,8 +1,6 @@
-"""Limite de requisições por IP (janela deslizante, em memória).
+"""Limites do modo público: pedidos por IP e bytes entregues por dia.
 
-Serve ao modo público: um processo só, então não precisa de Redis. Os IPs
-vêm de ``request.client.host``, que o uvicorn preenche a partir do
-``X-Forwarded-For`` quando roda com ``--proxy-headers`` atrás do proxy do Render.
+Ficam em memória. É um processo só, então não precisa de Redis.
 """
 
 from __future__ import annotations
@@ -11,6 +9,7 @@ import math
 import time
 from collections import deque
 from collections.abc import Callable
+from datetime import UTC, date, datetime
 
 from garimpo.erros import LimiteExcedido
 
@@ -50,3 +49,28 @@ class LimitePorIp:
     def _descartar_inativos(self, corte: float) -> None:
         for ip in [i for i, f in self._acessos.items() if not f or f[-1] <= corte]:
             del self._acessos[ip]
+
+
+class CotaDiaria:
+    """Total de bytes entregues por dia (UTC). O plano gratuito do servidor tem franquia mensal:
+    sem isto, uma pessoa só poderia derrubar o serviço pelo resto do mês."""
+
+    def __init__(
+        self, maximo: int, hoje: Callable[[], date] = lambda: datetime.now(UTC).date()
+    ) -> None:
+        self._maximo = maximo
+        self._hoje = hoje
+        self._dia = hoje()
+        self._usados = 0
+
+    def conferir(self) -> None:
+        if self._hoje() != self._dia:
+            self._dia, self._usados = self._hoje(), 0
+        if self._maximo and self._usados >= self._maximo:
+            raise LimiteExcedido(
+                "o limite gratuito de downloads de hoje acabou. Volte amanhã.", 3600
+            )
+
+    def gastar(self, quantidade: int) -> None:
+        self.conferir()
+        self._usados += quantidade

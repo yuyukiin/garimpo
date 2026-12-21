@@ -57,6 +57,11 @@ _PARSER_XML = etree.XMLParser(
 )
 
 
+def limitar_pixels(maximo: int) -> None:
+    """Imagens maiores que isso são recusadas antes de decodificar (uma de 90 MP usa 350 MB)."""
+    Image.MAX_IMAGE_PIXELS = maximo
+
+
 def validar_content_type(content_type: str) -> None:
     """Aceita ``image/*`` e tipos genéricos (o conteúdo é conferido depois)."""
     if content_type.startswith("image/") or content_type in CONTENT_TYPES_GENERICOS:

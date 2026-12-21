@@ -55,6 +55,11 @@ class Config:
     Vazio = usa o IP da conexão. Nunca aponte para ``X-Forwarded-For``: o cliente forja."""
     limite_por_minuto: int = 20
     max_downloads_simultaneos: int = 3
+    max_varreduras_simultaneas: int = 6
+    max_bytes_por_dia: int = 0
+    """Quanto o modo público entrega por dia, somando todo mundo. Zero = sem limite."""
+    origens_permitidas: str = ""
+    """Sites que podem chamar a API pelo navegador (CORS), separados por vírgula."""
     transport: httpx.AsyncBaseTransport | None = field(default=None, compare=False, repr=False)
     resolver: Resolver | None = field(default=None, compare=False, repr=False)
 
@@ -75,6 +80,11 @@ class Config:
         """``dominios_permitidos`` normalizado (minúsculas, sem vazios)."""
         partes = (d.strip().lower().lstrip(".") for d in self.dominios_permitidos.split(","))
         return tuple(d for d in partes if d)
+
+    @property
+    def origens(self) -> tuple[str, ...]:
+        partes = (o.strip().rstrip("/") for o in self.origens_permitidas.split(","))
+        return tuple(o for o in partes if o)
 
     def com(self, **mudancas: Any) -> Config:
         """Cópia com campos alterados (atalho para ``dataclasses.replace``)."""

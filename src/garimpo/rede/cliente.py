@@ -19,6 +19,7 @@ import httpx
 
 from garimpo.config import Config
 from garimpo.erros import ErroDeRede, RedirecionamentosDemais, TamanhoExcedido
+from garimpo.rede.conexao import transporte_vigiado
 from garimpo.rede.seguranca import GuardaRede
 
 logger = logging.getLogger(__name__)
@@ -71,21 +72,25 @@ class ClienteSeguro:
         self._config = config
         self.guarda = GuardaRede(
             permitir_rede_local=config.permitir_rede_local,
+            so_portas_web=config.publico,
             resolver=config.resolver,
         )
         usa_proxy = config.usar_proxy_do_ambiente and _ha_proxy_no_ambiente()
         # Com proxy, o "IP conectado" é o do proxy, então a checagem pós-conexão não faz sentido.
         self._checar_ip_conectado = not usa_proxy
+        limites = httpx.Limits(
+            max_connections=config.concorrencia * 2, max_keepalive_connections=config.concorrencia
+        )
+        transporte = config.transport
+        if transporte is None and not usa_proxy:
+            transporte = transporte_vigiado(self.guarda, limites)
         self._http = httpx.AsyncClient(
-            transport=config.transport,
+            transport=transporte,
             timeout=httpx.Timeout(config.timeout, connect=min(config.timeout, 10.0)),
             headers={"User-Agent": config.user_agent, "Accept": "*/*"},
             follow_redirects=False,
             trust_env=config.usar_proxy_do_ambiente,
-            limits=httpx.Limits(
-                max_connections=config.concorrencia * 2,
-                max_keepalive_connections=config.concorrencia,
-            ),
+            limits=limites,
         )
 
     async def __aenter__(self) -> ClienteSeguro:

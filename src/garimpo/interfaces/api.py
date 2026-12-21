@@ -5,6 +5,7 @@ Rodar: ``garimpo web`` ou ``uvicorn garimpo.interfaces.api:criar_app --factory``
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import logging
@@ -20,6 +21,7 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -40,11 +42,12 @@ from garimpo.erros import (
 )
 from garimpo.formatos import Categoria
 from garimpo.interfaces.jobs import GerenciadorDownloads, Job
-from garimpo.interfaces.limite import LimitePorIp
+from garimpo.interfaces.limite import CotaDiaria, LimitePorIp
 from garimpo.modelos import Alvo, ResultadoVarredura
 from garimpo.nucleo import servico
 from garimpo.nucleo.nomes import sanitizar
 from garimpo.nucleo.qualidade import Filtro
+from garimpo.nucleo.validacao import limitar_pixels
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +77,8 @@ STATUS_POR_ERRO: dict[type[GarimpoErro], int] = {
 
 
 # --------------------------------------------------------------------------- schemas
+
+PIXELS_NO_MODO_PUBLICO = 40_000_000
 
 UrlTexto = Annotated[str, Field(min_length=1, max_length=4096)]
 
@@ -178,6 +183,17 @@ def criar_app(config: Config | None = None) -> FastAPI:
     app.state.config = config
     app.state.jobs = jobs
     limite = LimitePorIp(config.limite_por_minuto)
+    cota = CotaDiaria(config.max_bytes_por_dia if config.publico else 0)
+    varreduras = asyncio.Semaphore(config.max_varreduras_simultaneas)
+    if config.publico:
+        limitar_pixels(PIXELS_NO_MODO_PUBLICO)
+    if config.origens:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(config.origens),
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+        )
 
     @app.exception_handler(GarimpoErro)
     async def _tratar_erro(_: Request, exc: GarimpoErro) -> JSONResponse:
@@ -212,12 +228,16 @@ def criar_app(config: Config | None = None) -> FastAPI:
     @app.post("/api/varrer", response_model=VarreduraSaida)
     async def varrer(entrada: VarreduraEntrada, request: Request) -> VarreduraSaida:
         cfg = _politica(request, limite, entrada.url, entrada.respeitar_robots)
-        resultado = await servico.varrer(entrada.url, cfg, sondar=entrada.sondar)
+        if cfg.publico and varreduras.locked():
+            raise LimiteExcedido("muita gente usando agora. Tente em alguns segundos.", 10)
+        async with varreduras:
+            resultado = await servico.varrer(entrada.url, cfg, sondar=entrada.sondar)
         return VarreduraSaida.de(resultado)
 
     @app.post("/api/baixar", response_class=FileResponse)
     async def baixar(entrada: DownloadEntrada, request: Request) -> FileResponse:
         cfg = _politica(request, limite, entrada.pagina, entrada.respeitar_robots, ocupa_vaga=jobs)
+        cota.conferir()
         alvos, filtro, parametros = _preparar(entrada, cfg)
         caminho = Path(tempfile.gettempdir()) / f"garimpo-{uuid4().hex}.zip"
         try:
@@ -233,6 +253,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
             caminho.unlink(missing_ok=True)
             raise
 
+        cota.gastar(caminho.stat().st_size)
         resumo_publico = {k: v for k, v in asdict(resumo).items() if k != "arquivo_saida"}
         return FileResponse(
             caminho,
@@ -246,6 +267,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     async def criar_download(entrada: DownloadEntrada, request: Request) -> dict[str, Any]:
         """Inicia o download em segundo plano; acompanhe em ``GET /api/downloads/{id}``."""
         cfg = _politica(request, limite, entrada.pagina, entrada.respeitar_robots, ocupa_vaga=jobs)
+        cota.conferir()
         alvos, filtro, parametros = _preparar(entrada, cfg)
         job = jobs.criar(alvos, cfg, pagina=entrada.pagina, filtro=filtro, parametros=parametros)
         return job.publico()
@@ -257,6 +279,7 @@ def criar_app(config: Config | None = None) -> FastAPI:
     @app.get("/api/downloads/{job_id}/zip", response_class=FileResponse)
     async def zip_download(job_id: str) -> FileResponse:
         job = _job_concluido(jobs, job_id)
+        cota.gastar(job.caminho.stat().st_size)
         return FileResponse(
             job.caminho, media_type="application/zip", filename=_nome_zip(job.pagina)
         )
@@ -267,7 +290,11 @@ def criar_app(config: Config | None = None) -> FastAPI:
         with zipfile.ZipFile(job.caminho) as arquivo:
             conteudo = arquivo.read(f"manifest.{extensao}")
         tipo = "application/json" if extensao == "json" else "text/csv"
-        return Response(conteudo, media_type=f"{tipo}; charset=utf-8")
+        return Response(
+            conteudo,
+            media_type=f"{tipo}; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="manifest.{extensao}"'},
+        )
 
     app.mount("/static", StaticFiles(directory=PASTA_WEB), name="static")
     return app

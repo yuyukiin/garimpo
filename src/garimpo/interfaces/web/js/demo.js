@@ -1,9 +1,8 @@
-/* Versão sem servidor da API, para a página de demonstração.
+/* A galeria de exemplo, que funciona sem servidor.
  *
- * A varredura da galeria de exemplo foi gravada pelo motor em Python (exemplos/montar_demo.py). Aqui o
+ * A varredura da galeria de exemplo foi gravada pelo motor em Python (exemplos/montar_pagina.py). Aqui o
  * navegador baixa os arquivos, que estão no mesmo site, e monta o .zip com manifest. */
 
-import { ErroApi } from "./erro-api.js";
 import { esperar } from "./util.js";
 import { criarZip } from "./zip.js";
 
@@ -16,9 +15,8 @@ const semBarra = (url) => url.replace(/^(https?:)?\/\//, "").replace(/(index\.ht
 let falhas = {};
 const tarefas = new Map();
 
-async function varrer({ url }) {
+async function varrer() {
   await esperar(TEMPO_DE_VARREDURA_MS);
-  if (semBarra(url) !== semBarra(GALERIA)) throw new ErroApi("Demonstracao", "");
   const dados = await (await fetch(`${GALERIA}varredura.json`)).json();
   falhas = Object.fromEntries(Object.entries(dados.falhas).map(([u, motivo]) => [absoluta(u), motivo]));
   return {
@@ -101,11 +99,11 @@ function paraCsv(linhas) {
 }
 
 export const demo = {
-  demo: true,
   exemplo: GALERIA,
   varrer,
   criarDownload,
-  saude: async () => ({ publico: true }),
+  conhece: (url) => semBarra(url) === semBarra(GALERIA),
+  tem: (id) => tarefas.has(id),
   statusDownload: async (id) => tarefas.get(id),
   linksDownload: (id) => tarefas.get(id).links,
 };

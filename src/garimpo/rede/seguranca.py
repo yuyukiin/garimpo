@@ -4,13 +4,13 @@ O Garimpo baixa URLs que vêm de fora (o link colado e tudo que está no HTML de
 Sem esse filtro, uma página maliciosa poderia apontar ``<img src="http://169.254.169.254/...">``
 e fazer o servidor buscar metadados da nuvem ou serviços internos.
 
-Estratégia em três camadas:
+Estratégia em camadas:
 
 1. **Antes de conectar**: esquema precisa ser http/https e *todos* os IPs que o host
    resolve precisam ser públicos (``ipaddress.is_global``).
 2. **A cada redirecionamento**: o destino é validado de novo (ver ``ClienteSeguro``).
-3. **Depois de conectar**: o IP real do socket é conferido, o que reduz a janela de
-   ataques de DNS rebinding (ver ``verificar_ip_conectado``).
+3. **Ao conectar**: a conexão só usa os IPs aprovados na etapa 1 (ver ``RedeVigiada``), e o IP
+   real do socket ainda é conferido depois. É a defesa contra DNS rebinding.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from garimpo.erros import UrlBloqueada, UrlInvalida
 logger = logging.getLogger(__name__)
 
 ESQUEMAS_PERMITIDOS = frozenset({"http", "https"})
+PORTAS_WEB = frozenset({None, 80, 443})
 _HOSTS_LOCAIS = frozenset({"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"})
 
 
@@ -65,8 +66,13 @@ class GuardaRede:
     """Valida se uma URL pode ser acessada."""
 
     def __init__(
-        self, *, permitir_rede_local: bool = False, resolver: Resolver | None = None
+        self,
+        *,
+        permitir_rede_local: bool = False,
+        so_portas_web: bool = False,
+        resolver: Resolver | None = None,
     ) -> None:
+        self._so_portas_web = so_portas_web
         self._permitir_rede_local = permitir_rede_local
         self._resolver: Resolver = resolver or resolver_dns
         self._cache: dict[str, list[str]] = {}
@@ -84,20 +90,27 @@ class GuardaRede:
         if not host:
             raise UrlInvalida(f"URL sem host: {url!r}")
         try:
-            _ = partes.port  # porta inválida levanta ValueError
+            porta = partes.port  # porta inválida levanta ValueError
         except ValueError as exc:
             raise UrlInvalida(f"porta inválida em {url!r}") from exc
 
-        if self._permitir_rede_local:
-            return
+        if self._so_portas_web and porta not in PORTAS_WEB:
+            raise UrlBloqueada(f"porta não permitida: {porta}")
+        await self.enderecos(host)
 
+    async def enderecos(self, host: str) -> list[str]:
+        """IPs em que é permitido conectar, com IPv4 primeiro (nem todo servidor tem IPv6)."""
+        if self._permitir_rede_local:
+            return [host]
         if host in _HOSTS_LOCAIS or host.endswith(".localhost"):
             raise UrlBloqueada(f"host local bloqueado: {host}")
 
-        for ip in await self._resolver_com_cache(host):
+        ips = await self._resolver_com_cache(host)
+        for ip in ips:
             if not ip_eh_publico(ip):
                 logger.warning("SSRF bloqueado host=%s ip=%s", host, ip)
                 raise UrlBloqueada(f"{host} aponta para endereço não público ({ip})")
+        return sorted(ips, key=lambda ip: ":" in ip)
 
     def verificar_ip_conectado(self, ip: str | None, url: str) -> None:
         """Confere o IP do socket já conectado (defesa contra DNS rebinding)."""

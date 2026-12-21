@@ -75,6 +75,11 @@ FORMATO_PADRAO = {"video": "mp4", "audio": "mp3"}
 
 _DECLARACAO_FUNDO = re.compile(r"background(?:-image)?\s*:([^;}]*)", re.IGNORECASE)
 _URL_CSS = re.compile(r"url\(\s*(['\"]?)(.*?)\1\s*\)", re.IGNORECASE | re.DOTALL)
+# Sites em React, Vue e afins mandam os dados da página num <script>, com as barras escapadas.
+_BARRA_ESCAPADA = re.compile(r"\\+(?:/|u002[fF])")
+_URL_SCRIPT = re.compile(r"""["'`(]((?:https?:)?/[^\s"'`<>(){}\\]{4,2000})""")
+FORMATOS_IGNORADOS_EM_SCRIPT = frozenset({"json", "txt"})  # configuração do site, não conteúdo
+MAX_URLS_DE_SCRIPT = 500
 _TAMANHO_ICONE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 _ALTURA_VIDEO = re.compile(r"(?<!\d)(\d{3,4})p(?:\d\d)?(?![a-z0-9])", re.IGNORECASE)
 
@@ -161,6 +166,7 @@ def _coletar_grupos(sopa: BeautifulSoup, base: str) -> Iterator[_Grupo]:
     yield from _grupos_embutidos(sopa, base)
     yield from _grupos_css(sopa, base)
     yield from _grupos_jsonld(sopa, base)
+    yield from _grupos_script(sopa, base)
     yield from _grupos_meta(sopa, base)
     yield from _grupos_meta_midia(sopa, base)
     yield from _grupos_link(sopa, base)
@@ -422,6 +428,28 @@ def _grupos_jsonld(sopa: BeautifulSoup, base: str) -> Iterator[_Grupo]:
                 alt=_texto(nome) if isinstance(nome, str) else None,
                 previa=resolver_url(capa, base) if isinstance(capa, str) else None,
             )
+
+
+def _grupos_script(sopa: BeautifulSoup, base: str) -> Iterator[_Grupo]:
+    """Mídia citada nos dados embutidos: é o que dá para ver de um site montado no navegador."""
+    vistas: set[str] = set()
+    for script in sopa.find_all("script", src=False):
+        if script.get("type") == "application/ld+json":
+            continue  # _grupos_jsonld lê com os nomes e as capas
+        texto = _BARRA_ESCAPADA.sub("/", script.get_text()).replace("\\u0026", "&")
+        for achado in _URL_SCRIPT.finditer(texto):
+            url = resolver_url(achado.group(1), base)
+            formato = formato_por_url(url) if url else None
+            if url is None or formato is None or formato in FORMATOS_IGNORADOS_EM_SCRIPT:
+                continue
+            if url in vistas:
+                continue
+            vistas.add(url)
+            yield _Grupo(
+                variantes=[_variante(url, Origem.SCRIPT, None, _altura_de_video(None, url))]
+            )
+            if len(vistas) >= MAX_URLS_DE_SCRIPT:
+                return
 
 
 def _objetos(dados: Any) -> Iterator[dict[str, Any]]:

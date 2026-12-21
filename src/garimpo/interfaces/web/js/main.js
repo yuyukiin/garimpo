@@ -39,7 +39,7 @@ const naFase = (fase) => document.body.dataset.fase === fase;
 async function voltarAoInicio() {
   if (!naFase("resultado")) return;
   mudarFase("inicio");
-  recadoInicial();
+  recadoInicial({ garimpar: garimparLink });
   history.replaceState(null, "", location.pathname);
   document.title = "Garimpo · baixe as mídias de qualquer página";
   await palco.emergir();
@@ -61,6 +61,7 @@ async function garimpar(evento) {
   try {
     const resultado = await api.varrer({
       url, sondar: $("#opt-sondar").checked, respeitarRobots: $("#opt-robots").checked,
+      aoEsperar: () => mostrarRecado("Acordando"),
     });
     if (!resultado.itens.length) throw new ErroApi("Vazio", "");
     carregarResultado(resultado);
@@ -84,6 +85,11 @@ async function garimpar(evento) {
   } finally {
     ocupar(false);
   }
+}
+
+function garimparLink(url) {
+  $("#url").value = url;
+  garimpar();
 }
 
 function ocupar(sim) {
@@ -129,8 +135,8 @@ async function iniciar() {
   document.addEventListener("keydown", atalhos);
 
   const pedido = new URLSearchParams(location.search).get("url");
-  $("#url").value = pedido ?? api.exemplo ?? "";
-  recadoInicial();
+  $("#url").value = pedido ?? "";
+  recadoInicial({ garimpar: garimparLink });
   api.saude().then(({ publico }) => {
     // no servidor público o robots.txt é obrigatório: some o botão, para não enganar
     $("#linha-robots").hidden = publico;

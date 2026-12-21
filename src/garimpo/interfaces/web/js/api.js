@@ -1,11 +1,16 @@
-/* Cliente da API. Na página de demonstração, que não tem servidor, usa demo.js com a mesma forma. */
+/* Cliente da API.
+ *
+ * O `garimpo web` serve a página e a API juntas. No GitHub Pages a página fica num lugar e o motor em
+ * outro: a meta `garimpo-api`, posta por exemplos/montar_pagina.py, diz onde. */
 
 import { ErroApi } from "./erro-api.js";
+
+const ENDERECO = document.querySelector('meta[name="garimpo-api"]')?.content ?? "";
 
 async function requisitar(caminho, corpo) {
   let resposta;
   try {
-    resposta = await fetch(`api/${caminho}`, corpo && {
+    resposta = await fetch(`${ENDERECO}api/${caminho}`, corpo && {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(corpo),
@@ -21,17 +26,15 @@ async function requisitar(caminho, corpo) {
 }
 
 const servidor = {
-  demo: false,
   saude: () => requisitar("saude"),
   varrer: ({ url, sondar, respeitarRobots }) =>
     requisitar("varrer", { url, sondar, respeitar_robots: respeitarRobots }),
   criarDownload: (pedido) => requisitar("downloads", pedido),
   statusDownload: (id) => requisitar(`downloads/${encodeURIComponent(id)}`),
   linksDownload: (id) => {
-    const base = `api/downloads/${encodeURIComponent(id)}`;
+    const base = `${ENDERECO}api/downloads/${encodeURIComponent(id)}`;
     return { zip: `${base}/zip`, json: `${base}/manifest.json`, csv: `${base}/manifest.csv` };
   },
 };
 
-const emDemo = document.querySelector('meta[name="garimpo-modo"]')?.content === "demo";
-export const api = emDemo ? (await import("./demo.js")).demo : servidor;
+export const api = ENDERECO ? (await import("./pagina-publica.js")).comGaleria(servidor) : servidor;

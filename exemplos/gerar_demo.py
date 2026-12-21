@@ -28,7 +28,7 @@ PALETAS = {
     "pampa-roxo": ("#2a004d", "#d61cf5", "#ffd23f", "#18032a"),
     "por-do-sol": ("#3b1460", "#ff7a59", "#ffd23f", "#1f0736"),
     "madrugada": ("#0f0019", "#4b6cff", "#efe6f7", "#18032a"),
-    "coxilha": ("#123b2a", "#2ecc71", "#ffd23f", "#0b2018"),
+    "colina": ("#123b2a", "#2ecc71", "#ffd23f", "#0b2018"),
     "geada": ("#1d2b4d", "#9ad7ff", "#ffffff", "#101a33"),
     "brasa": ("#3a0a0a", "#ff5c7a", "#ffd23f", "#200505"),
 }
@@ -186,7 +186,7 @@ def gerar(destino: Path = DESTINO) -> Path:
         salvar(versao, img / f"hero-{w}w.webp", quality=85)
 
     # Galeria: srcset com 3 tamanhos cada
-    nomes = ["por-do-sol", "madrugada", "coxilha", "geada", "brasa"]
+    nomes = ["por-do-sol", "madrugada", "colina", "geada", "brasa"]
     for i, nome in enumerate(nomes, start=2):
         grande = paisagem(1600, 1000, PALETAS[nome], i)
         for w in (400, 800, 1600):
@@ -207,7 +207,7 @@ def gerar(destino: Path = DESTINO) -> Path:
 
     # background-image em style inline e poster de vídeo
     salvar(paisagem(1440, 360, PALETAS["por-do-sol"], 99), img / "banner-fundo.jpg", quality=85)
-    salvar(paisagem(1280, 720, PALETAS["coxilha"], 5), img / "video-capa.jpg", quality=85)
+    salvar(paisagem(1280, 720, PALETAS["colina"], 5), img / "video-capa.jpg", quality=85)
 
     # Pixel de rastreio 1x1 e ícones
     salvar(Image.new("RGBA", (1, 1), (0, 0, 0, 0)), img / "pixel.gif")
@@ -261,7 +261,7 @@ HTML = """<!DOCTYPE html>
   <picture>
     <source type="image/webp" srcset="img/hero-480w.webp 480w, img/hero-960w.webp 960w, img/hero-1920w.webp 1920w">
     <img src="img/hero-960w.jpg" srcset="img/hero-480w.jpg 480w, img/hero-960w.jpg 960w, img/hero-1920w.jpg 1920w"
-         sizes="100vw" alt="Pôr do sol roxo sobre as coxilhas">
+         sizes="100vw" alt="Pôr do sol roxo sobre as colinas">
   </picture>
 
   <div class="banner" style="background-image: url('img/banner-fundo.jpg')" aria-label="Banner do pôr do sol"></div>
@@ -269,7 +269,7 @@ HTML = """<!DOCTYPE html>
   <div class="grade">
     <img src="img/por-do-sol-400w.jpg" srcset="img/por-do-sol-400w.jpg 400w, img/por-do-sol-800w.jpg 800w, img/por-do-sol-1600w.jpg 1600w" alt="Pôr do sol laranja">
     <img src="img/madrugada-400w.jpg" srcset="img/madrugada-400w.jpg 400w, img/madrugada-800w.jpg 800w, img/madrugada-1600w.jpg 1600w" alt="Madrugada azul">
-    <img src="img/coxilha-400w.jpg" srcset="img/coxilha-400w.jpg 400w, img/coxilha-800w.jpg 800w, img/coxilha-1600w.jpg 1600w" alt="Coxilha verde">
+    <img src="img/colina-400w.jpg" srcset="img/colina-400w.jpg 400w, img/colina-800w.jpg 800w, img/colina-1600w.jpg 1600w" alt="Colina verde">
     <img src="img/geada-400w.jpg" srcset="img/geada-400w.jpg 400w, img/geada-800w.jpg 800w, img/geada-1600w.jpg 1600w" alt="Manhã de geada">
     <img src="img/brasa-400w.jpg" srcset="img/brasa-400w.jpg 400w, img/brasa-800w.jpg 800w, img/brasa-1600w.jpg 1600w" alt="Céu cor de brasa">
     <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
@@ -286,7 +286,7 @@ HTML = """<!DOCTYPE html>
     <source src="midia/geodo-360p.mp4" type="video/mp4" size="360">
   </video>
   <video poster="img/video-capa.jpg" width="320" height="180"></video>
-  <audio controls src="midia/sinos.wav" title="Sinos na coxilha"></audio>
+  <audio controls src="midia/sinos.wav" title="Sinos na colina"></audio>
   <ul>
     <li><a href="docs/catalogo.pdf">Catálogo da exposição</a></li>
     <li><a href="docs/fotos.csv">Lista de fotos</a></li>
@@ -307,7 +307,7 @@ HTML_SPA = """<!DOCTYPE html>
   <div id="app">Carregando galeria…</div>
   <script>
     fetch("img/").catch(() => null);
-    document.getElementById("app").innerHTML = '<img src="img/coxilha-800w.jpg" alt="Coxilha">';
+    document.getElementById("app").innerHTML = '<img src="img/colina-800w.jpg" alt="Colina">';
   </script>
 </body>
 </html>

@@ -148,3 +148,21 @@ def test_charset_desconhecido_no_header_cai_na_deteccao() -> None:
     html = '<html><body><img src="/a.jpg" alt="ação"></body></html>'.encode()
     (item,) = extrair_midias(html, "https://x.exemplo/", encoding="charset-que-nao-existe").itens
     assert item.alt == "ação"
+
+
+def test_midia_citada_nos_dados_embutidos_do_site() -> None:
+    html = r"""
+    <script id="__NEXT_DATA__" type="application/json">
+      {"capa": "https:\/\/cdn.exemplo.com\/capa.jpg?a=1\u0026b=2", "video": "\u002Fmidia\u002Ffilme-720p.mp4",
+       "config": "/config.json", "rota": "/sobre"}
+    </script>
+    <script>self.__next_f.push([1, "{\"foto\":\"/fotos/mar.webp\"}"]); x = `/img/${nome}.png`</script>
+    <script src="/app.js"></script>
+    """
+    itens = extrair_midias(html, "https://exemplo.com/").itens
+    assert [i.variantes[0].url for i in itens] == [
+        "https://cdn.exemplo.com/capa.jpg?a=1&b=2",
+        "https://exemplo.com/midia/filme-720p.mp4",
+        "https://exemplo.com/fotos/mar.webp",
+    ]
+    assert all(i.origens == ["script"] for i in itens)
