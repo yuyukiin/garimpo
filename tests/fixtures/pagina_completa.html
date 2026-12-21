@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Loja Exemplo · Cuias artesanais</title>
+  <base href="https://loja.exemplo/produtos/">
+  <meta property="og:image" content="https://cdn.loja.exemplo/img/capa-1200x630.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cuia de porongo na capa">
+  <meta name="twitter:image" content="/static/social-card.png">
+  <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    .hero { background-image: url("/img/fundo-pampa.webp"); }
+    @font-face { font-family: X; src: url("/fontes/x.woff2"); }
+  </style>
+</head>
+<body>
+  <!-- 1. picture com source webp + img com srcset (w) -->
+  <picture>
+    <source type="image/webp" srcset="https://cdn.loja.exemplo/img/capa-600x315.webp 600w, https://cdn.loja.exemplo/img/capa-1200x630.webp 1200w">
+    <img src="https://cdn.loja.exemplo/img/capa-600x315.jpg"
+         srcset="https://cdn.loja.exemplo/img/capa-600x315.jpg 600w,
+                 https://cdn.loja.exemplo/img/capa-1200x630.jpg 1200w"
+         sizes="100vw" alt="Cuia de porongo">
+  </picture>
+
+  <!-- 2. srcset com descritores x e URL com vírgula (CDN estilo Cloudinary) -->
+  <img src="https://res.cdn.exemplo/upload/w_200,h_200/bomba.jpg"
+       srcset="https://res.cdn.exemplo/upload/w_200,h_200/bomba.jpg 1x, https://res.cdn.exemplo/upload/w_400,h_400/bomba-2x.jpg 2x"
+       width="200" height="200" alt="Bomba de chimarrão">
+
+  <!-- 3. lazy-load: src é placeholder data: e o real está em data-src / data-srcset -->
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+       data-src="erva-mate.png" data-srcset="erva-mate-320w.png 320w, erva-mate-800w.png 800w" alt="Erva-mate">
+
+  <!-- 4. lazy com data-lazy-src e URL relativa a ../ -->
+  <img data-lazy-src="../galeria/garrafa-termica.jpg" alt="Garrafa térmica">
+
+  <!-- 5. mesma imagem repetida com fragmento e maiúsculas no host: deve deduplicar -->
+  <img src="HTTPS://LOJA.EXEMPLO/galeria/garrafa-termica.jpg#zoom" alt="">
+
+  <!-- 6. pixel de rastreio -->
+  <img src="https://track.exemplo/p.gif?id=123" width="1" height="1" alt="">
+
+  <!-- 7. background inline -->
+  <div class="banner" style="color: red; background-image: url('/img/banner-promo.jpg'); padding: 4px" aria-label="Promoção de verão"></div>
+
+  <!-- 8. poster de vídeo -->
+  <video poster="/img/video-capa.jpg" src="/video.mp4"></video>
+
+  <!-- 9. SVG e esquemas que devem ser ignorados -->
+  <img src="/img/logo.svg" alt="Logo da loja">
+  <img src="javascript:alert(1)" alt="xss">
+  <img src="" alt="vazia">
+  <img src="ftp://arquivos.exemplo/foto.jpg" alt="ftp">
+
+  <!-- 10. alt com espaços e quebras de linha -->
+  <img src="/img/cuia-gaucha.jpeg" alt="  Cuia
+     gaúcha   tradicional  ">
+</body>
+</html>

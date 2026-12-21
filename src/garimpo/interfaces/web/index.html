@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0b0713" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Cole o link de um site, marque as imagens, vídeos, áudios, PDFs e documentos que você quer e baixe tudo num .zip, na qualidade que escolher." />
+  <title>Garimpo · baixe as mídias de qualquer página</title>
+  <link rel="icon" href="static/marca/favicon.ico" sizes="any" />
+  <link rel="icon" href="static/marca/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="static/marca/apple-touch-icon.png" />
+  <link rel="preload" href="static/fontes/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="static/css/app.css" />
+  <script type="module" src="static/js/main.js"></script>
+</head>
+<body data-fase="inicio">
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <canvas class="palco" id="palco" aria-hidden="true"></canvas>
+
+  <header class="topo">
+    <button type="button" class="marca" id="btn-inicio" aria-label="Garimpo, voltar ao início">
+      <img src="static/marca/icone-192.png" alt="" width="34" height="34" />
+      <span>Garimpo</span>
+    </button>
+    <div class="topo-busca" id="slot-topo"></div>
+    <button type="button" class="btn-icone" id="btn-atalhos" aria-label="Atalhos de teclado" title="Atalhos de teclado (?)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8" /></svg>
+    </button>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <section class="hero" id="hero" aria-labelledby="nome">
+      <h1 id="nome" class="nome">Garimpo</h1>
+      <p class="hero-sub">Cole o link de um site, marque as imagens, vídeos, PDFs e áudios que você quer e baixe tudo de uma vez.</p>
+      <div id="slot-hero">
+        <form class="busca" id="busca" role="search" novalidate>
+          <div class="campo-url">
+            <label class="sr" for="url">Link da página</label>
+            <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false"
+                   placeholder="Link da página" required aria-describedby="recado" />
+            <button type="submit" class="btn btn-ouro" id="btn-garimpar"><span>Garimpar</span></button>
+          </div>
+          <details class="opcoes" id="opcoes">
+            <summary>Opções</summary>
+            <div class="opcoes-corpo">
+              <label class="interruptor" id="linha-robots">
+                <input type="checkbox" id="opt-robots" role="switch" checked />
+                <span>Respeitar o robots.txt<small>Desligue só se você tem autorização do site.</small></span>
+              </label>
+              <label class="interruptor">
+                <input type="checkbox" id="opt-sondar" role="switch" />
+                <span>Medir imagens sem tamanho<small>Abre o começo de cada uma. Demora mais.</small></span>
+              </label>
+            </div>
+          </details>
+        </form>
+      </div>
+      <div class="recado" id="recado" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="resultado" id="resultado" hidden aria-labelledby="titulo-pagina">
+      <div class="achados">
+        <h2 id="titulo-pagina"></h2>
+        <a id="link-pagina" target="_blank" rel="noopener noreferrer"></a>
+        <p class="avisos" id="avisos" hidden></p>
+      </div>
+      <div class="filtros" role="toolbar" aria-label="Filtros">
+        <div class="veios" id="veios" role="group" aria-label="Tipo de mídia"></div>
+        <div class="filtros-direita">
+          <label><span class="sr">Formato</span><select id="sel-formato"></select></label>
+          <label><span class="sr">Tamanho mínimo das imagens</span>
+            <select id="sel-tamanho">
+              <option value="0">Qualquer tamanho</option>
+              <option value="64">Largura a partir de 64 px</option>
+              <option value="200">Largura a partir de 200 px</option>
+              <option value="500">Largura a partir de 500 px</option>
+              <option value="1000">Largura a partir de 1000 px</option>
+            </select>
+          </label>
+          <label><span class="sr">Ordem</span>
+            <select id="sel-ordem">
+              <option value="pagina">Ordem da página</option>
+              <option value="maior">Maiores primeiro</option>
+              <option value="menor">Menores primeiro</option>
+            </select>
+          </label>
+          <button type="button" class="btn" id="btn-todos">Selecionar tudo</button>
+        </div>
+      </div>
+      <p class="sr" id="contador" aria-live="polite"></p>
+      <div class="grade" id="grade" role="list" aria-label="Mídias encontradas"></div>
+      <div class="vazio" id="vazio" hidden>
+        <p>Nenhum item passa por esses filtros.</p>
+        <button type="button" class="btn" id="btn-limpar-filtros">Limpar filtros</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="barra" id="barra" role="region" aria-label="Itens selecionados" hidden>
+    <p class="barra-resumo"><strong id="qtd-sel"></strong><span id="tam-sel"></span></p>
+    <div class="qualidade" id="qualidade" role="radiogroup" aria-label="Qualidade de imagens e vídeos">
+      <button type="button" role="radio" data-qualidade="max" aria-checked="true">Maior</button>
+      <button type="button" role="radio" data-qualidade="media" aria-checked="false" tabindex="-1">Média</button>
+      <button type="button" role="radio" data-qualidade="min" aria-checked="false" tabindex="-1">Menor</button>
+    </div>
+    <button type="button" class="btn btn-limpar" id="btn-limpar">Limpar</button>
+    <button type="button" class="btn btn-ouro" id="btn-baixar"><span>Baixar .zip</span></button>
+  </div>
+
+  <dialog class="visor" id="visor" aria-labelledby="vi-titulo">
+    <div class="visor-palco" id="vi-palco"></div>
+    <button type="button" class="btn-icone visor-nav anterior" id="vi-anterior" aria-label="Item anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <button type="button" class="btn-icone visor-nav proximo" id="vi-proximo" aria-label="Próximo item">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+    <aside class="visor-ficha">
+      <header>
+        <div>
+          <p class="visor-posicao" id="vi-posicao"></p>
+          <h2 id="vi-titulo"></h2>
+        </div>
+        <button type="button" class="btn-icone" id="vi-fechar" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <fieldset id="vi-qualidades">
+        <legend>Versão deste item</legend>
+        <div class="versoes" id="vi-versoes"></div>
+      </fieldset>
+      <dl id="vi-meta"></dl>
+      <div class="visor-acoes">
+        <button type="button" class="btn btn-ouro" id="vi-marcar" aria-pressed="false"><span></span></button>
+        <a class="btn" id="vi-abrir" target="_blank" rel="noopener noreferrer">Abrir original</a>
+        <button type="button" class="btn" id="vi-copiar">Copiar link</button>
+      </div>
+    </aside>
+  </dialog>
+
+  <dialog class="extracao" id="extracao" aria-labelledby="ex-titulo"></dialog>
+
+  <dialog class="atalhos" id="atalhos" aria-labelledby="at-titulo">
+    <h2 id="at-titulo">Atalhos de teclado</h2>
+    <dl>
+      <dt><kbd>Ctrl</kbd> <kbd>A</kbd></dt><dd>Selecionar tudo o que está visível</dd>
+      <dt><kbd>Shift</kbd> e clique</dt><dd>Selecionar um intervalo</dd>
+      <dt><kbd>Espaço</kbd></dt><dd>Marcar ou desmarcar o item em foco</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Abrir o item em foco</dd>
+      <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Andar pelos itens</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Fechar ou limpar a seleção</dd>
+      <dt><kbd>/</kbd></dt><dd>Ir para o campo do link</dd>
+    </dl>
+    <form method="dialog"><button class="btn">Fechar</button></form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

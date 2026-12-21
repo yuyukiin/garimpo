@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# ferramentas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# saídas do garimpo e da demo (gerada por exemplos/gerar_demo.py)
+garimpo-*.zip
+garimpo-*/
+exemplos/demo/
+exemplos/pagina/
+imagens/
+
+# editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

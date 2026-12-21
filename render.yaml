@@ -1,0 +1,37 @@
+# Blueprint do Render (https://render.com/docs/blueprint-spec): New + > Blueprint > escolha este repositório.
+services:
+  - type: web
+    name: garimpo
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install .
+    # sem --proxy-headers: o cliente consegue forjar o X-Forwarded-For no Render.
+    # O IP real vem do cabeçalho True-Client-IP (GARIMPO_CABECALHO_IP abaixo).
+    startCommand: uvicorn garimpo.interfaces.api:criar_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GARIMPO_PUBLICO
+        value: "1"
+      - key: GARIMPO_CABECALHO_IP
+        value: True-Client-IP
+      - key: GARIMPO_LIMITE_POR_MINUTO
+        value: "20"
+      - key: GARIMPO_MAX_DOWNLOADS_SIMULTANEOS
+        value: "2"
+      - key: GARIMPO_MAX_ITENS
+        value: "100"
+      - key: GARIMPO_MAX_BYTES_TOTAL
+        value: "104857600"
+      - key: GARIMPO_MAX_BYTES_IMAGEM
+        value: "15728640"
+      - key: GARIMPO_MAX_BYTES_MIDIA
+        value: "62914560"
+      - key: GARIMPO_CONCORRENCIA
+        value: "4"
+      # Opcionais (adicione no painel do Render se precisar):
+      #   GARIMPO_DOMINIOS_PERMITIDOS = yuyukiin.github.io,exemplo.com   (trava o servidor numa lista)
+      #   GARIMPO_TOKEN = <segredo>   (quem manda o cabeçalho X-Garimpo-Token passa pelas restrições)
