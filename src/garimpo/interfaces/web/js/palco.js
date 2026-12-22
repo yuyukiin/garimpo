@@ -16,7 +16,7 @@ export class Palco {
   #animacoes = new Map();
   #parado = false;
   #lentos = 0;
-  #dpr = Math.min(window.devicePixelRatio || 1, 2);
+  #dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2);
 
   constructor(tela, nome) {
     this.#tela = tela;
@@ -38,12 +38,16 @@ export class Palco {
     document.documentElement.classList.add("com-cena");
     this.#tela.addEventListener("webglcontextlost", () => {
       this.#pausar();
+      for (const a of this.#animacoes.values()) a.resolver(false);
+      this.#animacoes.clear();
       this.#geodo = null;
       document.documentElement.classList.replace("com-cena", "sem-cena");
     });
-    addEventListener("resize", () => { this.#medir(); this.#umQuadro(); });
+    addEventListener("resize", () => { this.#medir(); this.#umQuadro(); this.#tocar(); });
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => this.#tocar());
     document.addEventListener("visibilitychange", () => (document.hidden ? this.#pausar() : this.#tocar()));
     addEventListener("pointermove", (e) => {
+      if (menosMovimento()) return;
       this.#geodo?.ponteiro.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     }, { passive: true });
     this.#tocar();
@@ -95,9 +99,10 @@ export class Palco {
       const dt = agora - this.#antes;
       this.#antes = agora;
       this.#avancar(agora);
-      // com "menos movimento", o tempo da cena não anda: só a luz responde
+      // Com movimento reduzido, um quadro basta depois de cada mudança.
       this.#geodo.desenhar(menosMovimento() ? 3 : agora / 1000, Math.min(dt, 100) / 1000);
-      this.#aliviar(dt);
+      if (menosMovimento() && !this.#animacoes.size) this.#pausar();
+      else this.#aliviar(dt);
     };
     this.#quadro = requestAnimationFrame(passo);
   }
@@ -105,9 +110,9 @@ export class Palco {
   /** Placa de vídeo fraca: diminui a resolução até a animação ficar lisa. */
   #aliviar(dt) {
     this.#lentos = dt > QUADRO_LENTO_MS ? this.#lentos + 1 : Math.max(0, this.#lentos - 1);
-    if (this.#lentos < 24 || this.#dpr <= 0.6) return;
+    if (this.#lentos < 24 || this.#dpr <= 0.85) return;
     this.#lentos = 0;
-    this.#dpr = Math.max(0.6, this.#dpr * 0.75);
+    this.#dpr = Math.max(0.85, this.#dpr * 0.75);
     this.#medir();
   }
 
@@ -122,6 +127,7 @@ export class Palco {
   /** Resolve com `false` se outra animação do mesmo valor tomar o lugar desta. */
   #animar(nome, ate, ms) {
     if (!this.#geodo) return Promise.resolve(true);
+    this.#tocar();
     this.#animacoes.get(nome)?.resolver(false);
     return new Promise((resolver) => {
       this.#animacoes.set(nome, {

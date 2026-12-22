@@ -104,11 +104,12 @@ body[data-fase="resultado"] .palco { opacity: .55; }
   transition: opacity .5s;
 }
 .nome {
-  width: min(66vw, 118svh, 900px); aspect-ratio: 5.2; margin-bottom: clamp(18px, 3.6svh, 40px);
+  width: min(62vw, 111svh, 880px); aspect-ratio: 5.2; margin-bottom: clamp(18px, 3.6svh, 40px);
   color: var(--ouro); font-size: min(15vw, 26svh, 205px); font-weight: 700; line-height: .78; text-transform: uppercase;
 }
+.sem-cena .nome { text-shadow: 0 3px 20px #120822; letter-spacing: -.045em; line-height: 1; }
 /* o nome é desenhado em cristal dentro da cena; o texto continua aqui para leitores de tela */
-html:not(.sem-cena) .nome { color: transparent; user-select: none; overflow: hidden; }
+html.com-cena .nome { color: transparent; user-select: none; overflow: hidden; }
 .hero-sub { max-width: 33em; font-size: clamp(1.02rem, .95rem + .4vw, 1.2rem); text-wrap: balance; text-shadow: 0 1px 12px #000, 0 0 3px #000; }
 #slot-hero { width: min(100%, 580px); margin-top: clamp(16px, 2.8svh, 28px); }
 
@@ -331,8 +332,14 @@ dialog::backdrop { background: rgb(5 3 9 / .86); }
   .proximo { right: 14px; }
 }
 @media (max-width: 640px) {
-  .nome { width: 74vw; margin-bottom: 26px; }
-  .hero { padding-inline: 13vw; background: radial-gradient(ellipse 46vw 36svh at 50% 54%, rgb(8 4 14 / .86) 55%, transparent); }
+  .nome { width: 70vw; margin-bottom: 22px; }
+  .hero { padding-inline: 13vw; }
+  .hero-sub { position: relative; isolation: isolate; }
+  #slot-hero, #recado { position: relative; }
+  .hero-sub::before {
+    content: ""; position: absolute; z-index: -1; inset: -18px -10vw -240px; pointer-events: none;
+    background: radial-gradient(ellipse at center, #08040ee6 34%, transparent 75%);
+  }
   .hero-sub { font-size: 1rem; }
   .hero .campo-url { flex-direction: column; height: auto; padding: 0; background: none; border: 0; gap: 10px; box-shadow: none; }
   .hero .campo-url input { flex: none; width: 100%; height: 52px; padding: 0 14px; background: rgb(13 8 22 / .92); border: 1px solid #6a5190; }

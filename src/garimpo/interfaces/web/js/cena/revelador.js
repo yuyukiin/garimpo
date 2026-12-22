@@ -12,8 +12,13 @@ const passo = (fragmentShader, uniforms) =>
 export class Revelador {
   constructor(render) {
     this.render = render;
-    const alvo = (extra = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...extra });
-    this.quadro = alvo({ samples: 4, depthBuffer: true });
+    const hdr = render.extensions.has("EXT_color_buffer_float") || render.extensions.has("EXT_color_buffer_half_float");
+    const tipo = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    const gl = render.getContext();
+    const formatos = gl.getInternalformatParameter(gl.RENDERBUFFER, hdr ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES);
+    const amostras = formatos.find((n) => n <= 4) ?? 0;
+    const alvo = (extra = {}) => new THREE.WebGLRenderTarget(4, 4, { type: tipo, depthBuffer: false, ...extra });
+    this.quadro = alvo({ samples: amostras, depthBuffer: true });
     this.brilhos = [4, 8, 16].map((divisor) => ({ divisor, a: alvo(), b: alvo() }));
 
     this.borrar = passo(/* glsl */ `
@@ -36,12 +41,12 @@ export class Revelador {
       void main() {
         vec2 c = vUv - 0.5;
         // no mergulho as cores se separam nas bordas
-        vec2 desvio = c * (0.0012 + 0.03 * uMergulho * (1.0 - uMergulho));
+        vec2 desvio = c * (0.00008 + 0.026 * uMergulho * (1.0 - uMergulho));
         vec3 cor = vec3(texture2D(uQuadro, vUv + desvio).r, texture2D(uQuadro, vUv).g, texture2D(uQuadro, vUv - desvio).b);
-        cor += texture2D(uB0, vUv).rgb * 0.55 + texture2D(uB1, vUv).rgb * 0.45 + texture2D(uB2, vUv).rgb * 0.45;
+        cor += texture2D(uB0, vUv).rgb * 0.32 + texture2D(uB1, vUv).rgb * 0.24 + texture2D(uB2, vUv).rgb * 0.20;
         cor *= 1.0 - dot(c, c) * 0.55;
-        cor = pow(filme(cor * 1.08), vec3(1.0 / 2.2));
-        cor += (fract(sin(dot(gl_FragCoord.xy + uTempo * 60.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
+        cor = pow(filme(cor * 1.04), vec3(1.0 / 2.2));
+        cor += (fract(sin(dot(gl_FragCoord.xy + uTempo * 60.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.009;
         gl_FragColor = vec4(cor, 1.0);
       }`, {
       uQuadro: { value: this.quadro.texture }, uTempo: { value: 0 }, uMergulho: { value: 0 },

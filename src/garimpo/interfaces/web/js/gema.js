@@ -20,6 +20,8 @@ function sorteador(texto) {
   };
 }
 
+let sequencia = 0;
+
 /** Uma drusa: de quatro a seis cristais nascendo do mesmo ponto, os de trás mais escuros. */
 export function gema(id, categoria) {
   const sorte = sorteador(id);
@@ -35,12 +37,19 @@ export function gema(id, categoria) {
       ordem: meio + sorte() * 0.5,
     };
   }).sort((a, b) => a.ordem - b.ordem);
-  return svg("svg", { viewBox: "0 0 100 100", class: "gema", "aria-hidden": "true" },
-    cristais.map((c, i) => cristal(c, cor + (sorte() - 0.5) * 26, 0.45 + 0.55 * (i / (quantos - 1)), sorte)));
+  // Cada instância precisa de identificadores próprios, inclusive no visor.
+  const nome = "quartzo-" + (++sequencia);
+  const gradiente = (id, pontos) => svg("linearGradient", { id: nome + id, x1: "0%", y1: "0%", x2: "24%", y2: "100%" },
+    pontos.map(([offset, tom, opacidade]) => svg("stop", { offset, "stop-color": tom, "stop-opacity": opacidade })));
+  const defs = svg("defs", {},
+    gradiente("-luz", [[0, "#fff", .68], [.21, "#fff", .04], [.43, "#fff", .23], [.45, "#fff", .02], [1, "#10051e", .8]]),
+    gradiente("-sombra", [[0, "#fff", .26], [.35, "#14072b", .45], [.65, "#10052a", .14], [1, "#090214", .91]]));
+  return svg("svg", { viewBox: "0 0 100 100", class: "gema", "aria-hidden": "true" }, defs,
+    cristais.map((c, i) => cristal(c, cor + (sorte() - 0.5) * 26, 0.45 + 0.55 * (i / (quantos - 1)), sorte, nome)));
 }
 
 /** Prisma hexagonal de lado: três faces do corpo e três da ponta, cada uma com a sua luz. */
-function cristal({ angulo, altura, largura: l }, matiz, luz, sorte) {
+function cristal({ angulo, altura, largura: l }, matiz, luz, sorte, nome) {
   const topo = 100 - altura;
   const ombro = topo + l * (1.1 + sorte() * 0.7);
   const quina = l * (0.25 + sorte() * 0.3);                       // onde fica a aresta da frente
@@ -56,5 +65,17 @@ function cristal({ angulo, altura, largura: l }, matiz, luz, sorte) {
     face([[x[i], 104], [x[i + 1], 104], [x[i + 1], y[i + 1]], [x[i], y[i]]], c * (0.75 + sorte() * 0.3)),
     face([[x[i], y[i]], [x[i + 1], y[i + 1]], [bico, topo]], Math.min(1.1, c * 1.35 + 0.08)),
   ]);
-  return svg("g", { transform: `rotate(${angulo.toFixed(1)} 50 104) translate(50 0)` }, faces);
+  const brilho = svg("path", {
+    d: `M${bico} ${topo}L${x[1]} ${y[1]}L${x[1]} 104L${x[0]} 104L${x[0]} ${y[0]}Z`,
+    fill: `url(#${nome}-sombra)`, stroke: "none",
+  });
+  const luzInterna = svg("path", {
+    d: `M${bico} ${topo}L${x[1]} ${y[1]}V104H${l}V${y[3]}Z`,
+    fill: `url(#${nome}-luz)`, stroke: "none",
+  });
+  const fio = svg("path", {
+    d: `M${bico} ${topo}L${x[1]} ${y[1]}L${x[2]} ${y[2]}v${altura * .42}`,
+    fill: "none", stroke: "#fff", "stroke-opacity": luz * .85, "stroke-width": ".62",
+  });
+  return svg("g", { transform: `rotate(${angulo.toFixed(1)} 50 104) translate(50 0)` }, [...faces, brilho, luzInterna, fio]);
 }

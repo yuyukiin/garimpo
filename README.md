@@ -102,7 +102,7 @@ Nenhum teste usa a internet: há uma web falsa em memória e um servidor local p
 - **HLS sem ffmpeg.** O Garimpo lê a playlist, mostra as qualidades e junta os segmentos num arquivo só.
 - **Agrupamento com union-find.** Elementos com a mesma URL, ou com nomes que só mudam no tamanho (`foto-300x200.jpg` e `foto.jpg`), viram um item com várias versões.
 - **Resultado sempre igual.** Os downloads terminam fora de ordem, mas são gravados na ordem da página. Entre dois arquivos iguais, o que aparece primeiro é sempre o que fica.
-- **Interface sem framework e sem build.** São módulos ES nativos. O geodo é Three.js com shaders próprios: a cena para quando os resultados aparecem, baixa a resolução se a placa de vídeo não acompanhar e dá lugar a uma imagem quando não há WebGL.
+- **Interface sem framework e sem build.** São módulos ES nativos. O geodo usa Three.js e shaders próprios para simular a refração nos prismas de quartzo e os reflexos nas facetas. A cena ajusta a resolução, para ao exibir resultados e usa uma imagem de reserva sem WebGL.
 
 ## Limitações
 

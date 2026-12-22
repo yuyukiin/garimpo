@@ -14,7 +14,7 @@ const CAMERA_Z = 9;
 const CAMPO_DE_VISAO = 34;
 const FUNDURA = 3.4;
 
-const AMETISTA = { ponta: [0.46, 0.13, 0.95], meio: [0.27, 0.07, 0.68], base: [0.62, 0.52, 0.80] };
+const AMETISTA = { ponta: [0.53, 0.20, 1.08], meio: [0.22, 0.044, 0.66], base: [0.62, 0.52, 0.80] };
 const CITRINO = { ponta: [1.35, 0.72, 0.16], meio: [1.15, 0.46, 0.06], base: [1.3, 0.66, 0.14] };
 
 /** Gerador com semente: a mesma pedra em toda visita. */
@@ -48,7 +48,7 @@ export class Geodo {
     this.meia = new THREE.Vector2(1, 1);
 
     this.matAmetista = materialCristal(this.luz, AMETISTA);
-    this.matCitrino = materialCristal(this.luz, CITRINO, { profundidade: 0, brilho: 1.15, teto: 0.75 });
+    this.matCitrino = materialCristal(this.luz, CITRINO, { profundidade: 0, brilho: 0.86, teto: 0.64 });
     this.geoCristal = geometriaCristal({ ponta: 0.34 });
     this.geoTraco = geometriaCristal({ ponta: 0.12, duplo: true });
     this.pedra = this.#criarPedra();
@@ -60,7 +60,7 @@ export class Geodo {
   /* -------------------------------------------------------------- medidas */
 
   redimensionar(largura, altura, dpr = 1) {
-    this.render.setPixelRatio(Math.min(dpr, this.escalaMaxima));
+    this.render.setPixelRatio(Math.min(dpr, this.escalaMaxima, Math.sqrt(3200000 / (largura * altura))));
     this.render.setSize(largura, altura, false);
     this.revelador.redimensionar(this.render.getDrawingBufferSize(new THREE.Vector2()));
     this.camera.aspect = largura / altura;
@@ -83,12 +83,14 @@ export class Geodo {
   escrever(retangulo) {
     const { largura, altura } = this.medida;
     const escala = (this.tela.y * 2) / altura;
-    const z = 0.55;
+    const z = 0.7;
     const perto = (CAMERA_Z - z) / CAMERA_Z;
     const x = (retangulo.x + retangulo.width / 2 - largura / 2) * escala * perto;
     const y = (altura / 2 - (retangulo.y + retangulo.height / 2)) * escala * perto;
     this.#plantarNome(retangulo.width * escala * perto, retangulo.height * escala * perto);
     this.nome.position.set(x, y, z);
+    this.luz.uCentro.value.set(x, y);
+    this.luz.uCaixa.value.set(retangulo.width * escala * .54, retangulo.height * escala * .84);
   }
 
   /* -------------------------------------------------------------- quadros */
@@ -123,7 +125,7 @@ export class Geodo {
   /* -------------------------------------------------------------- partes */
 
   #plantarForro() {
-    if (this.forro) { this.cena.remove(this.forro); this.forro.dispose(); }
+    if (this.forro) { this.cena.remove(this.forro); this.forro.geometry.dispose(); this.forro.dispose(); }
     const sorte = sorteador(7);
     const { x: ax, y: ay } = this.meia;
     const n = this.quantidade;
@@ -162,7 +164,7 @@ export class Geodo {
   }
 
   #plantarNome(largura, altura) {
-    if (this.nome) { this.cena.remove(this.nome); this.nome.dispose(); }
+    if (this.nome) { this.cena.remove(this.nome); this.nome.geometry.dispose(); this.nome.dispose(); }
     const sorte = sorteador(21);
     const { tracos, total } = letreiro("GARIMPO");
     const sx = largura / total;
@@ -170,7 +172,7 @@ export class Geodo {
     const semente = new Float32Array(tracos.length * 4);
     const eixoY = new THREE.Vector3(0, 1, 0);
     const [q, giro, m] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Matrix4()];
-    const grossura = altura * (this.medida.largura < 640 ? 0.105 : 0.085);
+    const grossura = altura * (this.medida.largura < 640 ? 0.099 : 0.078);
     tracos.forEach(([x0, y0, x1, y1], i) => {
       const a = new THREE.Vector3((x0 - total / 2) * sx, (y0 - 0.5) * altura, (sorte() - 0.5) * grossura);
       const b = new THREE.Vector3((x1 - total / 2) * sx, (y1 - 0.5) * altura, (sorte() - 0.5) * grossura);
@@ -232,7 +234,7 @@ export class Geodo {
         varying float vF;
         void main() {
           float r = length(gl_PointCoord - 0.5);
-          gl_FragColor = vec4(vec3(1.0, 0.86, 0.95) * vF * smoothstep(0.5, 0.0, r), 1.0);
+          gl_FragColor = vec4(vec3(1.0, 0.86, 0.95) * vF * (1.0 - smoothstep(0.0, 0.5, r)), 1.0);
         }`,
     });
     const pontos = new THREE.Points(g, material);
@@ -294,7 +296,7 @@ const PEDRA = /* glsl */ `
     // dentro de cada camada, um degradê e fios quase invisíveis
     float fio = 0.86 + 0.14 * sin((camada + n * 3.0) * 25.0);
     float largura = fwidth(camada);
-    float junta = smoothstep(0.0, 0.08 + largura, f) * smoothstep(1.0, 0.92 - largura, f);
+    float junta = smoothstep(0.0, 0.08 + largura, f) * (1.0 - smoothstep(0.92 - largura, 1.0, f));
     return cor * cor * mix(0.55, 1.0, junta) * mix(1.0, 0.62, f) * mix(fio, 0.9, smoothstep(0.1, 0.3, largura)) * 1.25;
   }
 
@@ -316,7 +318,7 @@ const PEDRA = /* glsl */ `
       cor = agata((t - 0.16) / 0.84, p);
     } else {
       // casca de celadonita e o basalto com bolhas de gás
-      float casca = smoothstep(1.38, 1.0, t + (nuvem(p * 5.0) - 0.5) * 0.35);
+      float casca = 1.0 - smoothstep(1.0, 1.38, t + (nuvem(p * 5.0) - 0.5) * 0.35);
       float g = nuvem(p * 7.0);
       cor = mix(vec3(0.030, 0.029, 0.036), vec3(0.072, 0.066, 0.076), g);
       cor += vec3(0.05) * step(0.80, ruido(p * 46.0)) * ruido(p * 19.0);
@@ -324,8 +326,8 @@ const PEDRA = /* glsl */ `
       vec2 desvio = vec2(sorteio(celula), sorteio(celula + 7.0)) - 0.5;
       float bolha = length((dentro - desvio * 0.5) * vec2(1.0, 1.4)) - 0.16 * sorteio(celula + 3.0);
       float tem = step(0.62, sorteio(celula + 11.0));
-      cor = mix(cor, vec3(0.012, 0.010, 0.016), tem * smoothstep(0.015, -0.015, bolha));
-      cor += vec3(0.10, 0.09, 0.12) * tem * smoothstep(0.02, 0.0, abs(bolha)) * step(0.0, dentro.y - desvio.y * 0.5);
+      cor = mix(cor, vec3(0.012, 0.010, 0.016), tem * (1.0 - smoothstep(-0.015, 0.015, bolha)));
+      cor += vec3(0.10, 0.09, 0.12) * tem * (1.0 - smoothstep(0.0, 0.02, abs(bolha))) * step(0.0, dentro.y - desvio.y * 0.5);
       cor = mix(cor, vec3(0.055, 0.13, 0.105) * (0.6 + g), casca);
       polido = 0.55;
     }
@@ -341,7 +343,7 @@ const PEDRA = /* glsl */ `
     final += vec3(0.30, 0.08, 0.60) * exp(-(r - 1.0) * 26.0) * (0.25 + luz);
     final *= mix(0.45, 1.0, smoothstep(0.0, 0.035, r - 1.0));
     float volta = fract(a / 6.2831853 - uTempo * 0.42);
-    final += vec3(0.55, 0.25, 0.95) * pow(volta, 9.0) * smoothstep(1.0, 0.96, volta) * uPulso * exp(-(r - 1.0) * 14.0) * 0.9;
+    final += vec3(0.55, 0.25, 0.95) * pow(volta, 9.0) * (1.0 - smoothstep(0.96, 1.0, volta)) * uPulso * exp(-(r - 1.0) * 14.0) * 0.9;
     final += vec3(0.5, 0.25, 0.9) * uClarao * exp(-(r - 1.0) * 9.0) * 0.3;
     gl_FragColor = vec4(final * smoothstep(0.0, 0.5, uAcender) , 1.0);
   }`;
