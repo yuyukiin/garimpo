@@ -18,7 +18,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows:
+    if: ${{ !github.event.repository.private }}
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python exemplos/portatil.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: garimpo-portatil
+          path: Garimpo-Windows.zip
+          compression-level: 0
+          retention-days: 1
   publicar:
+    needs: windows
     # repositório privado no plano gratuito não tem Pages
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
@@ -33,6 +56,10 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: python exemplos/montar_pagina.py pagina
+      - uses: actions/download-artifact@v4
+        with:
+          name: garimpo-portatil
+          path: pagina
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
