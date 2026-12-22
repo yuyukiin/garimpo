@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from garimpo.config import Config
-from garimpo.erros import BloqueadoPorRobots, RespostaInvalida, TamanhoExcedido
+from garimpo.erros import BloqueadoPorRobots, LimiteExcedido, RespostaInvalida, TamanhoExcedido
 from garimpo.formatos import Categoria, categoria_de
 from garimpo.modelos import (
     Alvo,
@@ -166,6 +166,8 @@ async def _varrer(
         if formato is None:
             raise
         return await _resultado_direto(url, formato, None, cliente, config, robots)
+    if resposta.status == 429:
+        raise LimiteExcedido("O site limitou as consultas. Tente novamente mais tarde.")
     if resposta.status >= 400:
         raise RespostaInvalida(f"a página respondeu HTTP {resposta.status}")
     if resposta.content_type not in CONTENT_TYPES_HTML:

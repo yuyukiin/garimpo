@@ -2,9 +2,25 @@
 
 [![testes](https://github.com/yuyukiin/garimpo/actions/workflows/testes.yml/badge.svg)](https://github.com/yuyukiin/garimpo/actions/workflows/testes.yml)
 
-Cole o link de um site, marque as imagens, vídeos, áudios, PDFs e documentos que você quer e baixe tudo num `.zip`, na qualidade que escolher.
+Cole o link de uma página, marque as mídias e baixe um `.zip`, na qualidade que escolher.
 
 ![Tela inicial: um geodo de ametista em 3D com o nome Garimpo escrito em cristal dourado](docs/prints/inicio.jpg)
+
+## Vídeos no computador
+
+Na [interface web](https://yuyukiin.github.io/garimpo/), cole o link de um vídeo público do YouTube (incluindo Shorts e youtu.be) ou Vimeo. Escolha a resolução e clique em **Baixar MP4**. Para vídeos em páginas comuns, o seletor aparece no cartão quando há várias versões. Esses arquivos entram no ZIP.
+
+A prévia usa o player oficial. A consulta de formatos usa yt-dlp e mostra as resoluções encontradas com áudio, inclusive o tamanho quando conhecido. O FFmpeg fornecido por imageio-ffmpeg junta as faixas locais sem recodificar. A qualidade de reprodução do player é independente da escolhida para baixar.
+
+O servidor compartilhado limita cada mídia a 50 MiB na configuração do Render. Uma plataforma pode restringir consultas (HTTP 429), exigir login ou recusar o download mesmo depois de listar os formatos. Para arquivos maiores, rode a interface local. No Windows com Python 3.11+ e Node.js 22+ no PATH, use o PowerShell em uma pasta vazia.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade https://github.com/yuyukiin/garimpo/archive/refs/heads/main.zip
+.\.venv\Scripts\garimpo.exe web
+```
+
+Abra [127.0.0.1:8000](http://127.0.0.1:8000) e cole o mesmo link. O modo local também depende da disponibilidade na plataforma. Use apenas para conteúdo próprio ou autorizado. Os comandos de varredura de HTML continuam separados da consulta de plataformas.
 
 ## O problema
 
@@ -96,7 +112,7 @@ Nenhum teste usa a internet: há uma web falsa em memória e um servidor local p
 ## Decisões técnicas
 
 - **O núcleo não conhece as interfaces.** `nucleo/` e `rede/` não importam FastAPI nem Typer. A API e o terminal chamam os mesmos três casos de uso em `nucleo/servico.py`.
-- **Proteção contra SSRF na conexão.** O host é resolvido uma vez, só passa se o IP for público, e o socket abre nesse mesmo IP. Cada redirecionamento é validado de novo. Vale para a página e para cada arquivo, inclusive cada segmento de vídeo.
+- **Proteção contra SSRF na conexão.** O host é resolvido uma vez, só passa se o IP for público, e o socket abre nesse mesmo IP. Cada redirecionamento é validado de novo. Vale para a varredura de páginas e a transferência dos arquivos, inclusive segmentos de vídeo. A leitura de metadados por yt-dlp tem transporte próprio e recebe somente URLs canônicas de vídeos individuais dos dois provedores.
 - **Arquivo grande não passa pela memória.** Vídeo, áudio e documento vão direto para o disco. Imagem fica em memória porque precisa ser decodificada.
 - **O conteúdo manda, não o `content-type`.** O Pillow abre cada imagem, o SVG passa por um parser XML sem rede nem entidades, e o resto é conferido pela assinatura nos primeiros bytes. Página de login salva como `.pdf` vira erro no manifest.
 - **HLS sem ffmpeg.** O Garimpo lê a playlist, mostra as qualidades e junta os segmentos num arquivo só.
@@ -108,7 +124,7 @@ Nenhum teste usa a internet: há uma web falsa em memória e um servidor local p
 
 - Lê o HTML que o servidor entrega, inclusive os dados embutidos em `<script>`, mas não executa JavaScript. O que o site só busca depois de abrir não aparece.
 - Site que bloqueia robôs ou exige login responde com erro, e o Garimpo mostra qual foi.
-- Não baixa de YouTube, Vimeo, Spotify e outros players, nem vídeo protegido por criptografia ou transmissão ao vivo.
+- A consulta de plataformas trata vídeos individuais com MP4 público no YouTube e Vimeo. Não usa cookies de login e não baixa playlists inteiras, streams protegidos, transmissões ao vivo ou Spotify.
 - Vídeo HLS com o áudio num arquivo separado ainda não é suportado.
 - Dizer que duas imagens são a mesma é uma heurística baseada no nome, e pode errar.
 - O tamanho mostrado antes de baixar é uma estimativa no caso das imagens.

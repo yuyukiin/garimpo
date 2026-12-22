@@ -8,7 +8,7 @@ const RECADOS = {
   UrlBloqueada: ["Esse endereço não pode ser aberto.", "Ele aponta para uma rede interna, e o Garimpo só acessa sites públicos."],
   BloqueadoPorRobots: ["O site não permite robôs nessa página.", "A regra está no robots.txt dele, e o Garimpo respeita."],
   DominioNaoPermitido: ["Este site não está liberado neste servidor.", "Ele só abre os sites de uma lista fechada."],
-  LimiteExcedido: ["O Garimpo está no limite agora.", null],
+  LimiteExcedido: ["Tente novamente mais tarde.", null],
   TamanhoExcedido: ["A página é grande demais.", ""],
   ErroDeRede: ["O site não respondeu.", "Confira o endereço ou tente de novo daqui a pouco."],
   RedirecionamentosDemais: ["O site ficou redirecionando sem parar.", ""],

@@ -9,6 +9,7 @@ import asyncio
 import hmac
 import json
 import logging
+import shutil
 import tempfile
 import zipfile
 from collections.abc import AsyncIterator
@@ -44,7 +45,7 @@ from garimpo.formatos import Categoria
 from garimpo.interfaces.jobs import GerenciadorDownloads, Job
 from garimpo.interfaces.limite import CotaDiaria, LimitePorIp
 from garimpo.modelos import Alvo, ResultadoVarredura
-from garimpo.nucleo import servico
+from garimpo.nucleo import servico, videos
 from garimpo.nucleo.nomes import sanitizar
 from garimpo.nucleo.qualidade import Filtro
 from garimpo.nucleo.validacao import limitar_pixels
@@ -60,7 +61,8 @@ CSP = (
     "style-src 'self'; "
     "font-src 'self'; "
     "script-src 'self'; "
-    "connect-src 'self'; "
+    "connect-src 'self' https://www.youtube.com https://vimeo.com; "
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
 
@@ -87,6 +89,14 @@ class VarreduraEntrada(BaseModel):
     url: UrlTexto
     sondar: bool = False
     respeitar_robots: bool = True
+
+
+class VideoEntrada(BaseModel):
+    url: UrlTexto
+
+
+class VideoDownload(VideoEntrada):
+    resolucao: int = Field(ge=1, le=16384)
 
 
 class VarianteSaida(BaseModel):
@@ -168,6 +178,8 @@ class DownloadEntrada(BaseModel):
 def criar_app(config: Config | None = None) -> FastAPI:
     config = config or Config.do_ambiente()
     jobs = GerenciadorDownloads()
+    catalogo = videos.Catalogo()
+    preparando = asyncio.Lock()
 
     @asynccontextmanager
     async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
@@ -224,6 +236,46 @@ def criar_app(config: Config | None = None) -> FastAPI:
     @app.get("/api/saude")
     async def saude() -> dict[str, Any]:
         return {"status": "ok", "versao": __version__, "publico": config.publico}
+
+    @app.post("/api/videos")
+    async def formatos_video(entrada: VideoEntrada, request: Request) -> dict[str, Any]:
+        pagina = videos.canonica(entrada.url)
+        cfg = _politica(request, limite, pagina, True)
+        video = await catalogo.ler(pagina, cfg)
+        return video.publico(min(cfg.max_bytes_midia, cfg.max_bytes_total))
+
+    @app.post("/api/videos/baixar", response_class=FileResponse)
+    async def baixar_video(entrada: VideoDownload, request: Request) -> FileResponse:
+        pagina = videos.canonica(entrada.url)
+        cfg = _politica(request, limite, pagina, True, ocupa_vaga=jobs)
+        cota.conferir()
+        if preparando.locked():
+            raise LimiteExcedido("Há outro vídeo em preparação. Tente novamente em instantes.", 15)
+        async with preparando:
+            video = await catalogo.ler(pagina, cfg)
+            versao = video.versoes.get(entrada.resolucao)
+            if not versao:
+                raise RespostaInvalida(
+                    "Esta resolução não está disponível. Consulte o vídeo novamente."
+                )
+            pasta = Path(tempfile.mkdtemp(prefix="garimpo-video-"))
+            try:
+                try:
+                    async with asyncio.timeout(180):
+                        saida = await videos.preparar(versao, pasta, cfg)
+                except TimeoutError as exc:
+                    raise ErroDeRede("O download demorou demais. Tente uma versão menor.") from exc
+                cota.gastar(saida.stat().st_size)
+                return FileResponse(
+                    saida,
+                    media_type="video/mp4",
+                    filename=f"{sanitizar(video.titulo)}-{versao.resolucao}p.mp4",
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+                    background=BackgroundTask(shutil.rmtree, pasta, ignore_errors=True),
+                )
+            except BaseException:
+                shutil.rmtree(pasta, ignore_errors=True)
+                raise
 
     @app.post("/api/varrer", response_model=VarreduraSaida)
     async def varrer(entrada: VarreduraEntrada, request: Request) -> VarreduraSaida:

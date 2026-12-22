@@ -13,8 +13,8 @@
   <link rel="icon" href="static/marca/favicon.svg?v=3" type="image/svg+xml" sizes="any" />
   <link rel="apple-touch-icon" href="static/marca/apple-touch-icon.png" />
   <link rel="preload" href="static/fontes/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="static/css/app.css?v=4" />
-  <script type="module" src="static/js/main.js?v=4"></script>
+  <link rel="stylesheet" href="static/css/app.css?v=5" />
+  <script type="module" src="static/js/main.js?v=5"></script>
 </head>
 <body data-fase="inicio">
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -43,13 +43,13 @@
   <main id="conteudo" tabindex="-1">
     <section class="hero" id="hero" aria-labelledby="nome">
       <h1 id="nome" class="nome">Garimpo</h1>
-      <p class="hero-sub">Cole o link de um site, marque as imagens, vídeos, PDFs e áudios que você quer e baixe tudo de uma vez.</p>
+      <p class="hero-sub">Cole o link de um vídeo para escolher a qualidade ou de uma página para baixar imagens, áudios e PDFs.</p>
       <div id="slot-hero">
         <form class="busca" id="busca" role="search" novalidate>
           <div class="campo-url">
-            <label class="sr" for="url">Link da página</label>
+            <label class="sr" for="url">Link do YouTube, Vimeo ou de uma página</label>
             <input id="url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false"
-                   placeholder="Link da página" required aria-describedby="recado" />
+                   placeholder="YouTube, Vimeo ou site" required aria-describedby="recado" />
             <button type="submit" class="btn btn-ouro" id="btn-garimpar"><span>Garimpar</span></button>
           </div>
           <details class="opcoes" id="opcoes">
@@ -68,6 +68,25 @@
         </form>
       </div>
       <div class="recado" id="recado" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="video" class="video" hidden aria-labelledby="video-titulo">
+      <div class="video-info">
+        <div id="video-player"></div>
+        <a id="video-original" target="_blank" rel="noopener noreferrer"></a>
+        <h1 id="video-titulo" tabindex="-1">Vídeo</h1>
+        <p id="video-autor"></p>
+      </div>
+      <div class="video-painel">
+        <h2>Qualidade do vídeo</h2>
+        <p class="video-ajuda">MP4 com áudio · Escolha uma resolução</p>
+        <fieldset id="video-versoes" aria-label="Resolução do MP4"></fieldset>
+        <p id="video-status" role="status" aria-live="polite"></p>
+        <button type="button" id="video-baixar" class="btn btn-ouro" hidden><span>Baixar MP4</span></button>
+        <button type="button" id="video-repetir" class="btn" hidden>Consultar novamente</button>
+        <a id="video-local" href="https://github.com/yuyukiin/garimpo#videos-no-computador" target="_blank" rel="noopener noreferrer" hidden>Como usar o Garimpo no computador</a>
+        <small>Baixe apenas vídeos seus ou com autorização.</small>
+      </div>
     </section>
 
     <section class="resultado" id="resultado" hidden aria-labelledby="titulo-pagina">

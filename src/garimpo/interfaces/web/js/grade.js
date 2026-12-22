@@ -3,7 +3,7 @@
  * A alvenaria usa CSS grid com `grid-row-end: span N`, e não colunas CSS, para manter a leitura da
  * esquerda para a direita. É também a ordem do foco do teclado. */
 
-import { emitir, estado, previaDe, tamanhoDe, versaoEscolhida, visiveis } from "./estado.js";
+import { emitir, estado, indiceEscolhido, previaDe, tamanhoDe, versaoEscolhida, versoesValidas, visiveis } from "./estado.js";
 import { gema } from "./gema.js";
 import { $, formatarBytes, formatarMedida, h, icone, nomeDoArquivo } from "./util.js";
 
@@ -53,7 +53,18 @@ function criarCartao(item) {
     h("span", { class: "cartao-marca", "aria-hidden": "true" }, icone("check")),
     ver,
     h("p", { class: "cartao-legenda" }, h("span", { class: "cartao-nome", title: nome }, nome), detalhe));
-  cartoes.set(item.id, { el, alvo, detalhe });
+  let seletor;
+  if (item.categoria === "video" && item.variantes.length > 1) {
+    seletor = h("select", { class: "cartao-qualidade", "aria-label": "Qualidade de " + nome,
+      onchange: (e) => {
+        item.escolha = Number(e.target.value);
+        estado.selecao.add(item.id);
+        emitir("qualidade");
+      },
+    });
+    el.append(seletor);
+  }
+  cartoes.set(item.id, { el, alvo, detalhe, seletor });
 
   const previa = previaDe(item);
   if (previa) mostrarImagem(item, previa);
@@ -104,7 +115,16 @@ function preencherDetalhe(item) {
     v.formato && v.formato !== "m3u8" ? v.formato.toUpperCase() : "",
     tamanho?.exato ? formatarBytes(tamanho.bytes) : "",
   ];
-  cartoes.get(item.id).detalhe.textContent = partes.filter(Boolean).join(" · ");
+  const { detalhe, seletor } = cartoes.get(item.id);
+  detalhe.textContent = partes.filter(Boolean).join(" · ");
+  if (seletor) {
+    seletor.replaceChildren(...versoesValidas(item).reverse().map((i) => {
+      const x = item.variantes[i];
+      const qualidade = x.altura ? x.altura + "p" : x.descritor || formatarMedida(x) || "Versão " + (i + 1);
+      return h("option", { value: i }, [qualidade, x.formato?.toUpperCase()].filter(Boolean).join(" · "));
+    }));
+    seletor.value = String(indiceEscolhido(item));
+  }
 }
 
 function aoCarregar(item, img) {
@@ -189,7 +209,7 @@ export function agendarLayout() {
     const largura = visivel[0].getBoundingClientRect().width;
     const vao = parseFloat(getComputedStyle(grade).columnGap) || 0;
     for (const el of visivel) {
-      const altura = largura / Number(el.dataset.proporcao) + LEGENDA + vao;
+      const altura = largura / Number(el.dataset.proporcao) + LEGENDA + vao + (el.querySelector(".cartao-qualidade") ? 48 : 0);
       el.style.gridRowEnd = `span ${Math.ceil(altura / LINHA)}`;
     }
   });
@@ -212,6 +232,7 @@ export function focar(id, { rolar = true } = {}) {
 }
 
 function navegar(e) {
+  if (e.target.matches("select")) return;
   const cartao = e.target.closest(".cartao");
   if (!cartao || !e.target.matches(".cartao-alvo")) return;
   const lista = visiveis();

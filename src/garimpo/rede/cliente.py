@@ -63,6 +63,7 @@ class Gravado:
     url: str
     status: int
     content_type: str
+    intervalo: str | None = None
 
 
 class ClienteSeguro:
@@ -170,7 +171,12 @@ class ClienteSeguro:
             if resposta.status_code in (200, 206):
                 await _gravar_corpo(resposta, arquivo, max_bytes)
             content_type = resposta.headers.get("content-type", "").split(";", 1)[0]
-            return Gravado(str(resposta.url), resposta.status_code, content_type.strip().lower())
+            return Gravado(
+                str(resposta.url),
+                resposta.status_code,
+                content_type.strip().lower(),
+                resposta.headers.get("content-range"),
+            )
 
         return await self._com_retry(url, headers, consumir)
 

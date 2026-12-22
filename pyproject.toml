@@ -27,6 +27,8 @@ dependencies = [
     "uvicorn[standard]>=0.29",
     "typer>=0.12",
     "rich>=13.7",
+    "yt-dlp[default]>=2026.7.1",
+    "imageio-ffmpeg>=0.6.0",
 ]
 
 [project.optional-dependencies]
@@ -79,5 +81,5 @@ mypy_path = "src"
 packages = ["garimpo"]
 
 [[tool.mypy.overrides]]
-module = ["bs4.*", "lxml.*"]
+module = ["bs4.*", "lxml.*", "imageio_ffmpeg.*"]
 ignore_missing_imports = true

@@ -9,6 +9,7 @@
  *   download.js  progresso e resumo
  *   gema.js      a pedra de cada arquivo sem imagem */
 
+import { identificarVideo, mostrarVideo, fecharVideo } from "./video.js";
 import { api } from "./api.js";
 import { atualizarBarra, desenharFiltros, iniciarBarras, limparSelecao, selecionarTudo } from "./barras.js";
 import { baixarSelecionados, iniciarDownload } from "./download.js";
@@ -16,7 +17,7 @@ import { ErroApi } from "./erro-api.js";
 import { carregarResultado, estado, ouvir } from "./estado.js";
 import { atualizarDetalhes, atualizarGrade, atualizarSelecao, desenharGrade, iniciarGrade } from "./grade.js";
 import { Palco } from "./palco.js?v=4";
-import { mostrarRecado, recadoInicial } from "./recados.js";
+import { mostrarRecado, recadoInicial } from "./recados.js?v=5";
 import { $, ehCampoDeTexto } from "./util.js";
 import { abrirVisor, iniciarVisor, sincronizarVisor } from "./visor.js";
 
@@ -27,9 +28,11 @@ const palco = new Palco($("#palco"), $("#nome"));
 /** inicio → varrendo → resultado. O campo do link acompanha: ora no geodo, ora no topo. */
 function mudarFase(fase) {
   document.body.dataset.fase = fase;
-  const noTopo = fase === "resultado";
+  const noTopo = fase === "resultado" || fase === "video";
   $("#hero").hidden = noTopo;
-  $("#resultado").hidden = !noTopo;
+  $("#resultado").hidden = fase !== "resultado";
+  $("#video").hidden = fase !== "video";
+  if (fase === "video") $("#barra").hidden = true;
   $(noTopo ? "#slot-topo" : "#slot-hero").append($("#busca"));
   if (noTopo) scrollTo(0, 0); else $("#barra").hidden = true;
 }
@@ -37,7 +40,8 @@ function mudarFase(fase) {
 const naFase = (fase) => document.body.dataset.fase === fase;
 
 async function voltarAoInicio() {
-  if (!naFase("resultado")) return;
+  if (!naFase("resultado") && !naFase("video")) return;
+  fecharVideo();
   mudarFase("inicio");
   recadoInicial({ garimpar: garimparLink });
   history.replaceState(null, "", location.pathname);
@@ -47,12 +51,26 @@ async function voltarAoInicio() {
 
 async function garimpar(evento) {
   evento?.preventDefault();
-  if (naFase("varrendo")) return;
+  if (naFase("varrendo") || naFase("mergulho")) return;
   const campo = $("#url");
   const url = campo.value.trim();
   if (!url) { campo.focus(); return; }
 
-  if (naFase("resultado")) voltarAoInicio();
+  const video = identificarVideo(url);
+  if (video) {
+    const primeira = naFase("inicio");
+    if (primeira) {
+      mudarFase("mergulho");
+      ocupar(true);
+      await palco.mergulhar();
+      ocupar(false);
+    }
+    mudarFase("video");
+    history.replaceState(null, "", `?url=${encodeURIComponent(video.url)}`);
+    mostrarVideo(video);
+    return;
+  }
+  if (naFase("resultado") || naFase("video")) voltarAoInicio();
   mudarFase("varrendo");
   $("#opcoes").open = false;
   $("#recado").replaceChildren();
@@ -117,7 +135,7 @@ function atalhos(e) {
     selecionarTudo();
   } else if (comando) {
     // outros atalhos são do navegador
-  } else if (e.key === "Escape") limparSelecao();
+  } else if (e.key === "Escape" && naFase("resultado")) limparSelecao();
   else if (e.key === "/") { e.preventDefault(); $("#url").focus(); $("#url").select(); }
   else if (e.key === "?") $("#atalhos").showModal();
 }
