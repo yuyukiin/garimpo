@@ -15,7 +15,7 @@ import { baixarSelecionados, iniciarDownload } from "./download.js";
 import { ErroApi } from "./erro-api.js";
 import { carregarResultado, estado, ouvir } from "./estado.js";
 import { atualizarDetalhes, atualizarGrade, atualizarSelecao, desenharGrade, iniciarGrade } from "./grade.js";
-import { Palco } from "./palco.js";
+import { Palco } from "./palco.js?v=4";
 import { mostrarRecado, recadoInicial } from "./recados.js";
 import { $, ehCampoDeTexto } from "./util.js";
 import { abrirVisor, iniciarVisor, sincronizarVisor } from "./visor.js";

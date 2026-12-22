@@ -16,6 +16,8 @@ export class Palco {
   #animacoes = new Map();
   #parado = false;
   #lentos = 0;
+  #reduzir = menosMovimento();
+  #tempo = 3;
   #dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.25), 2);
 
   constructor(tela, nome) {
@@ -43,11 +45,37 @@ export class Palco {
       this.#geodo = null;
       document.documentElement.classList.replace("com-cena", "sem-cena");
     });
-    addEventListener("resize", () => { this.#medir(); this.#umQuadro(); this.#tocar(); });
-    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => this.#tocar());
+    // O CSS pode concluir a mudança de tamanho depois do evento de rotação.
+    let ajuste = 0;
+    const redimensionar = () => {
+      if (ajuste) return;
+      ajuste = requestAnimationFrame(() => {
+        ajuste = 0;
+        this.#medir();
+        this.#umQuadro();
+        this.#tocar();
+      });
+    };
+    addEventListener("resize", redimensionar);
+    const medidas = new ResizeObserver(redimensionar);
+    medidas.observe(this.#nome);
+    document.fonts.ready.then(redimensionar);
+    const controle = document.querySelector("#movimento");
+    const mudarMovimento = (reduzir) => {
+      this.#reduzir = reduzir;
+      if (reduzir) for (const a of this.#animacoes.values()) a.ms = 1;
+      controle.dataset.pausado = String(reduzir);
+      controle.title = reduzir ? "Animar cristais" : "Pausar animação";
+      controle.setAttribute("aria-label", controle.title);
+      this.#tocar();
+    };
+    controle.hidden = false;
+    mudarMovimento(this.#reduzir);
+    controle.addEventListener("click", () => mudarMovimento(!this.#reduzir));
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => mudarMovimento(e.matches));
     document.addEventListener("visibilitychange", () => (document.hidden ? this.#pausar() : this.#tocar()));
     addEventListener("pointermove", (e) => {
-      if (menosMovimento()) return;
+      if (this.#reduzir) return;
       this.#geodo?.ponteiro.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     }, { passive: true });
     this.#tocar();
@@ -67,7 +95,7 @@ export class Palco {
     this.#animar("uClarao", 1, 260).then(() => this.#animar("uClarao", 0, 1100));
     const chegada = this.#animar("mergulho", 1, 1700);
     chegada.then((completa) => { if (completa) this.#adormecer(); });
-    if (!menosMovimento()) await new Promise((pronto) => setTimeout(pronto, 1050));
+    if (!this.#reduzir) await new Promise((pronto) => setTimeout(pronto, 1050));
   }
 
   emergir() {
@@ -89,7 +117,7 @@ export class Palco {
   #adormecer() { this.#parado = true; this.#umQuadro(); this.#pausar(); }
   #acordar() { this.#parado = false; this.#tocar(); }
   #pausar() { cancelAnimationFrame(this.#quadro); this.#quadro = 0; }
-  #umQuadro() { if (this.#parado) this.#geodo?.desenhar(performance.now() / 1000, 0); }
+  #umQuadro() { if (this.#parado) this.#geodo?.desenhar(this.#tempo, 0); }
 
   #tocar() {
     if (this.#quadro || this.#parado || !this.#geodo) return;
@@ -100,8 +128,10 @@ export class Palco {
       this.#antes = agora;
       this.#avancar(agora);
       // Com movimento reduzido, um quadro basta depois de cada mudança.
-      this.#geodo.desenhar(menosMovimento() ? 3 : agora / 1000, Math.min(dt, 100) / 1000);
-      if (menosMovimento() && !this.#animacoes.size) this.#pausar();
+      const delta = this.#reduzir ? 0 : Math.min(dt, 100) / 1000;
+      this.#tempo += delta;
+      this.#geodo.desenhar(this.#tempo, delta);
+      if (this.#reduzir && !this.#animacoes.size) this.#pausar();
       else this.#aliviar(dt);
     };
     this.#quadro = requestAnimationFrame(passo);
@@ -131,7 +161,7 @@ export class Palco {
     this.#animacoes.get(nome)?.resolver(false);
     return new Promise((resolver) => {
       this.#animacoes.set(nome, {
-        de: this.#ler(nome), ate, inicio: performance.now(), ms: menosMovimento() ? 1 : ms, resolver,
+        de: this.#ler(nome), ate, inicio: performance.now(), ms: this.#reduzir ? 1 : ms, resolver,
       });
     });
   }
