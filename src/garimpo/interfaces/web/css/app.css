@@ -422,7 +422,13 @@ body[data-fase="video"] #btn-atalhos { visibility: hidden; }
 .video-versao span small { color: #ffbd83; }
 #video-status:not(:empty) { margin-top: 16px; line-height: 1.36; }
 .video-painel button { width: 100%; margin-top: 16px; }
-#video-local { display: inline-block; margin-top: 16px; }
+#video-local { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--linha); }
+#video-preferencia { width: 100%; height: 44px; margin-block: 6px; }
+#video-local > small { margin-bottom: 14px; }
+#video-local h3 { margin: 0; font-size: 1.2rem; }
+#video-local p { margin: 8px 0 14px; font-size: .96rem; line-height: 1.38; color: #d7cce8; }
+#video-local .btn { text-align: center; width: 100%; padding: 8px 12px; text-decoration: none; }
+#video-local a.btn { background: var(--ouro); color: #211207; font-weight: 700; }
 @media(max-width: 960px) {
   .video { grid-template-columns: minmax(0, 1fr); max-width: 660px; margin-block: 22px 60px; gap: 18px; }
   #video-original { padding: 12px 0 6px; }

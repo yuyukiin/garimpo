@@ -13,8 +13,8 @@
   <link rel="icon" href="static/marca/favicon.svg?v=3" type="image/svg+xml" sizes="any" />
   <link rel="apple-touch-icon" href="static/marca/apple-touch-icon.png" />
   <link rel="preload" href="static/fontes/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="static/css/app.css?v=5" />
-  <script type="module" src="static/js/main.js?v=5"></script>
+  <link rel="stylesheet" href="static/css/app.css?v=6" />
+  <script type="module" src="static/js/main.js?v=6"></script>
 </head>
 <body data-fase="inicio">
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -84,7 +84,22 @@
         <p id="video-status" role="status" aria-live="polite"></p>
         <button type="button" id="video-baixar" class="btn btn-ouro" hidden><span>Baixar MP4</span></button>
         <button type="button" id="video-repetir" class="btn" hidden>Consultar novamente</button>
-        <a id="video-local" href="https://github.com/yuyukiin/garimpo#videos-no-computador" target="_blank" rel="noopener noreferrer" hidden>Como usar o Garimpo no computador</a>
+        <div id="video-local" hidden>
+          <h3>Escolher a qualidade no PC</h3>
+          <p>O Garimpo portátil consulta os formatos pela sua conexão. A disponibilidade depende da plataforma.</p>
+          <a class="btn" href="Garimpo-Windows.zip" download>Baixar Garimpo para Windows x64</a>
+          <p>Extraia o ZIP, abra <strong>Abrir Garimpo.cmd</strong> e use o link abaixo no mesmo computador.</p>
+          <label for="video-preferencia">Qualidade desejada no PC</label>
+          <select id="video-preferencia">
+            <option value="">Melhor disponível</option>
+            <option>2160p</option><option>1440p</option><option>1080p</option>
+            <option>720p</option><option>480p</option><option>360p</option>
+            <option>240p</option><option>144p</option>
+          </select>
+          <small>O app confirma quais resoluções a plataforma oferece.</small>
+          <a id="video-transferir" rel="noreferrer noopener" target="_blank">Abrir este vídeo no Garimpo local ↗</a>
+          <button id="video-compartilhar" type="button" class="btn">Copiar link do vídeo</button>
+        </div>
         <small>Baixe apenas vídeos seus ou com autorização.</small>
       </div>
     </section>

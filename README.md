@@ -12,7 +12,9 @@ Na [interface web](https://yuyukiin.github.io/garimpo/), cole o link de um víde
 
 A prévia usa o player oficial. A consulta de formatos usa yt-dlp e mostra as resoluções encontradas com áudio, inclusive o tamanho quando conhecido. O FFmpeg fornecido por imageio-ffmpeg junta as faixas locais sem recodificar. A qualidade de reprodução do player é independente da escolhida para baixar.
 
-O servidor compartilhado limita cada mídia a 50 MiB na configuração do Render. Uma plataforma pode restringir consultas (HTTP 429), exigir login ou recusar o download mesmo depois de listar os formatos. Para arquivos maiores, rode a interface local. No Windows com Python 3.11+ e Node.js 22+ no PATH, use o PowerShell em uma pasta vazia.
+**Windows x64** · [Baixar Garimpo portátil](https://yuyukiin.github.io/garimpo/Garimpo-Windows.zip). Extraia a pasta inteira e abra `Abrir Garimpo.cmd`. O aplicativo abre em [127.0.0.1:8764](http://127.0.0.1:8764) e escuta apenas no próprio PC. A pasta inclui Python, Node.js, FFmpeg e as dependências. Feche a janela do terminal para sair.
+
+O servidor compartilhado limita cada mídia a 50 MiB na configuração do Render. Uma plataforma pode restringir consultas (HTTP 429), exigir login ou recusar o download mesmo depois de listar os formatos. Para arquivos maiores, use o portátil ou rode o projeto pelo código-fonte. No Windows com Python 3.11+ e Node.js 22+ no PATH, use o PowerShell em uma pasta vazia.
 
 ```powershell
 py -m venv .venv

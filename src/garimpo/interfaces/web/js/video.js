@@ -70,6 +70,33 @@ export function mostrarVideo(video) {
   const status = $("#video-status");
   const repetir = $("#video-repetir");
   const local = $("#video-local");
+  const ajuda = $(".video-ajuda");
+  ajuda.textContent = "MP4 com áudio";
+  const transferir = $("#video-transferir");
+  const preferencia = $("#video-preferencia");
+  preferencia.value = "";
+  const atualizarLink = () => {
+    const url = new URL("http://127.0.0.1:8764/");
+    url.searchParams.set("url", video.url);
+    if (preferencia.value) url.searchParams.set("qualidade", preferencia.value);
+    transferir.href = url.href;
+  };
+  atualizarLink();
+  preferencia.onchange = atualizarLink;
+  const copiar = $("#video-compartilhar");
+  const compartilhar = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+  copiar.textContent = compartilhar ? "Compartilhar link do vídeo" : "Copiar link do vídeo";
+  copiar.onclick = async () => {
+    try {
+      if (compartilhar) await navigator.share({ url: video.url });
+      else {
+        await navigator.clipboard.writeText(video.url);
+        if (!signal.aborted) copiar.textContent = "Link copiado";
+      }
+    } catch (erro) {
+      if (erro.name !== "AbortError" && !signal.aborted) status.textContent = "Copie o link no campo de busca.";
+    }
+  };
   opcoes.replaceChildren();
   opcoes.disabled = false;
   baixar.hidden = repetir.hidden = local.hidden = true;
@@ -99,12 +126,14 @@ export function mostrarVideo(video) {
     completo = true;
     titulo(dados.titulo, dados.autor, dados.duracao);
     const disponiveis = dados.versoes.filter((v) => v.disponivel);
+    ajuda.textContent = disponiveis.length ? "MP4 com áudio · Escolha uma resolução" : "Nenhum MP4 dentro do limite";
+    const preferida = disponiveis.find((v) => v.resolucao === video.preferencia);
     for (const v of dados.versoes) {
       const detalhes = [v.codec, v.fps && v.fps + " fps", v.idioma].filter(Boolean).join(" · ");
       const tamanho = v.bytes ? formatarBytes(v.bytes) : "Tamanho variável";
       opcoes.append(h("label", { class: "video-versao" },
         h("input", { type: "radio", name: "resolucao", value: v.resolucao,
-          disabled: !v.disponivel, checked: v === disponiveis[0] }),
+          disabled: !v.disponivel, checked: v === (preferida ?? disponiveis[0]) }),
         h("strong", {}, v.resolucao + "p"), h("small", {}, detalhes),
         h("span", {}, tamanho, !v.disponivel && h("small", {}, "Acima do limite")),
       ));
@@ -113,6 +142,9 @@ export function mostrarVideo(video) {
     local.hidden = !excede || !API;
     status.textContent = excede ? "Limite por vídeo neste servidor · " + formatarBytes(dados.limite) : "";
     if (!disponiveis.length) return;
+    if (video.preferencia && !preferida) {
+      status.textContent = video.preferencia + "p indisponível. Confira a opção selecionada antes de baixar.";
+    }
     const escolha = () => Number($("input:checked", opcoes).value);
     const atualizar = () => { $("span", baixar).textContent = "Baixar MP4 · " + escolha() + "p"; };
     atualizar();
@@ -147,5 +179,10 @@ export function mostrarVideo(video) {
       }
     };
   }
-  consultar().catch((erro) => { if (!signal.aborted) aviso(erro); });
+  consultar().catch((erro) => {
+    if (!signal.aborted) {
+      ajuda.textContent = "Apenas prévia · Sem resoluções confirmadas";
+      aviso(erro);
+    }
+  });
 }

@@ -9,7 +9,7 @@
  *   download.js  progresso e resumo
  *   gema.js      a pedra de cada arquivo sem imagem */
 
-import { identificarVideo, mostrarVideo, fecharVideo } from "./video.js";
+import { identificarVideo, mostrarVideo, fecharVideo } from "./video.js?v=6";
 import { api } from "./api.js";
 import { atualizarBarra, desenharFiltros, iniciarBarras, limparSelecao, selecionarTudo } from "./barras.js";
 import { baixarSelecionados, iniciarDownload } from "./download.js";
@@ -66,7 +66,13 @@ async function garimpar(evento) {
       ocupar(false);
     }
     mudarFase("video");
-    history.replaceState(null, "", `?url=${encodeURIComponent(video.url)}`);
+    const parametros = new URLSearchParams({ url: video.url });
+    const preferencia = !evento && new URLSearchParams(location.search).get("qualidade");
+    if (preferencia && /^\d{3,4}p$/.test(preferencia)) {
+      parametros.set("qualidade", preferencia);
+      video.preferencia = parseInt(preferencia, 10);
+    }
+    history.replaceState(null, "", "?" + parametros);
     mostrarVideo(video);
     return;
   }

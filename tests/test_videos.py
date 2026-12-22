@@ -154,3 +154,30 @@ async def test_429(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(videos, "_executar", recusar)
     with pytest.raises(videos.LimiteExcedido):
         await videos._consultar(PAGINA)
+
+
+@pytest.mark.parametrize("truncado", [False, True])
+async def test_faixas_por_partes(
+    web: WebFalsa, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, truncado: bool
+) -> None:
+    dados = b"\x00\x00\x00\x10ftypisom" + bytes(25)
+    monkeypatch.setattr(videos, "BLOCO", 16)
+
+    def responder(req: httpx.Request) -> httpx.Response:
+        inicio, fim = map(int, req.headers["Range"].removeprefix("bytes=").split("-"))
+        intervalo = f"bytes {0 if truncado else inicio}-{fim}/{len(dados)}"
+        return httpx.Response(
+            206,
+            content=dados[inicio : fim + 1],
+            headers={"Content-Range": intervalo, "Content-Type": "video/mp4"},
+        )
+
+    web.responder(CDN + "partes", responder)
+    versao = videos.Versao(720, 30, "H.264", (videos.Faixa(CDN + "partes", len(dados), "", "pt"),))
+    if truncado:
+        with pytest.raises(videos.RespostaInvalida):
+            await videos.preparar(versao, tmp_path, web.config())
+    else:
+        pronto = await videos.preparar(versao, tmp_path, web.config())
+        assert pronto.read_bytes() == dados
+        assert web.chamadas[CDN + "partes"] == 3
